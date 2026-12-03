@@ -91,6 +91,25 @@ Download from [Releases](https://github.com/Jelly-RayTian/CodeCompass/releases):
 
 **Uninstall**: Settings → Apps → CodeCompass → Uninstall. Your source files are never modified.
 
+### macOS build
+
+The macOS packaging workflow builds a universal disk image for Apple Silicon
+and Intel. The package targets macOS 12 or later. It uses an ad-hoc signature
+and has no Apple notarization. A downloaded build may require approval in
+macOS Privacy & Security.
+
+On a Mac with Xcode Command Line Tools, Node.js 22 and Rust stable:
+
+```bash
+npm ci
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+npm run tauri:build -- --target universal-apple-darwin
+```
+
+The bundles go to `src-tauri/target/universal-apple-darwin/release/bundle/`.
+The GitHub Actions workflow **Build macOS** verifies both CPU architectures,
+checks the app signature and uploads the DMG with its build log.
+
 ## Development
 
 ```bash

@@ -242,3 +242,28 @@ The project enables `strict`, `noUncheckedIndexedAccess`, and
 - Array access returns `T | undefined` — callers must narrow.
 - Optional props require `| undefined` explicitly — no implicit omission.
 - No `any` anywhere (enforced by ESLint).
+
+## Desktop workspace routing
+
+The analysis views share a single `workspaceId` query parameter in the
+desktop router. Workspace detail actions open Graph or Insights with that
+parameter, and sidebar links carry it to other analysis views. The selector
+validates the parameter against registered workspaces before invoking Rust.
+Each scoped request tags its result with its workspace ID and ignores
+completion after the scope changes. This keeps a late response for repository
+A from appearing under repository B's selection.
+
+The graph groups files into dependency layers. Selecting a file opens an
+inspector with import and dependent paths. Hovering or focusing an inspector
+row highlights the corresponding file on the canvas. The direct-dependency
+view places the selected file between its direct dependents and imports.
+Graph and Insights source links pass the workspace and relative path to
+Viewer. Rust remains the authority for path validation, scanning, and
+analysis. SQLite stores the existing local index with the existing migrations.
+The UI needs neither a cloud API nor additional native permissions.
+
+The Ray Frontend Design reference informs the stage-and-inspector layout,
+linked canvas and evidence interactions, and short motion for inspector
+entry and relation highlighting. A narrow window stacks the inspector
+after the canvas. Reduced-motion preferences disable the nonessential
+transition and line movement.

@@ -1,15 +1,10 @@
-import { useState } from 'react';
-
 import { tauriClient } from '@/lib/tauriClient';
 import { useAsyncData } from '@/lib/useAsyncData';
+import { useWorkspaceRoute } from '@/lib/workspaceRoute';
+import { useWorkspaceResource } from '@/lib/useWorkspaceResource';
 import { LoadingState } from '@/components/LoadingState';
 import { useT } from '@/i18n/useT';
-import type {
-  FileChurn,
-  IndexedFolder,
-  RepositoryEvolution,
-  TimelinePoint,
-} from '@/types';
+import type { FileChurn, IndexedFolder, TimelinePoint } from '@/types';
 import type { CoChangePair } from '@/types/git';
 
 function formatTs(epoch: number): string {
@@ -73,23 +68,14 @@ export function GitEvolution(): JSX.Element {
   const [foldersState] = useAsyncData<IndexedFolder[]>(() =>
     tauriClient.listIndexedFolders(),
   );
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [evolution, setEvolution] = useState<RepositoryEvolution | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchEvolution = (id: number) => {
-    setLoading(true);
-    setError(null);
-    setEvolution(null);
-    tauriClient
-      .getRepositoryEvolution(id)
-      .then(setEvolution)
-      .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : String(err)),
-      )
-      .finally(() => setLoading(false));
-  };
+  const [selectedId, setSelectedId] = useWorkspaceRoute(foldersState);
+  const resource = useWorkspaceResource(
+    selectedId,
+    tauriClient.getRepositoryEvolution,
+  );
+  const evolution = resource?.status === 'ready' ? resource.data : null;
+  const loading = resource?.status === 'loading';
+  const error = resource?.status === 'error' ? resource.message : null;
 
   if (foldersState.status === 'loading') {
     return <LoadingState label={t.general.loading} />;
@@ -111,7 +97,6 @@ export function GitEvolution(): JSX.Element {
           onChange={(e) => {
             const id = Number(e.target.value) || null;
             setSelectedId(id);
-            if (id !== null) fetchEvolution(id);
           }}
         >
           <option value="">{t.evolution.selectFolder}</option>

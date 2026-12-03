@@ -1,5 +1,6 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useSearchParams } from 'react-router-dom';
 
+import { withWorkspace, workspaceIdFrom } from '@/lib/workspaceRoute';
 import { useT } from '@/i18n/useT';
 
 interface NavItem {
@@ -11,13 +12,16 @@ interface NavItem {
 export function Nav(): JSX.Element {
   const { t, lang, setLang } = useT();
 
+  const [params] = useSearchParams();
+  const workspaceId = workspaceIdFrom(params);
+
   const navItems: NavItem[] = [
     { to: '/', label: t.nav.home, icon: '\u2302' },
-    { to: '/workspaces', label: t.nav.workspaces, icon: '\u{1F4C1}' },
-    { to: '/graph', label: t.nav.graph, icon: '\u{1F578}' },
-    { to: '/insights', label: t.nav.insights, icon: '\u{1F4CA}' },
-    { to: '/health', label: t.nav.health, icon: '\u{1F3E5}' },
-    { to: '/evolution', label: t.nav.evolution, icon: '\u{1F4C8}' },
+    { to: '/workspaces', label: t.nav.workspaces, icon: '▤' },
+    { to: '/graph', label: t.nav.graph, icon: '⌘' },
+    { to: '/insights', label: t.nav.insights, icon: '◇' },
+    { to: '/health', label: t.nav.health, icon: '✚' },
+    { to: '/evolution', label: t.nav.evolution, icon: '⌁' },
     { to: '/settings', label: t.nav.settings, icon: '\u2699' },
   ];
 
@@ -26,7 +30,7 @@ export function Nav(): JSX.Element {
       {navItems.map((item) => (
         <NavLink
           key={item.to}
-          to={item.to}
+          to={withWorkspace(item.to, workspaceId)}
           end={item.to === '/'}
           className={({ isActive }: { isActive: boolean }): string =>
             `nav-item${isActive ? ' active' : ''}`
