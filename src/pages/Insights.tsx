@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { tauriClient } from '@/lib/tauriClient';
 import { useAsyncData } from '@/lib/useAsyncData';
+import { useWorkspaceRoute } from '@/lib/workspaceRoute';
+import { useWorkspaceResource } from '@/lib/useWorkspaceResource';
 import { LoadingState } from '@/components/LoadingState';
 import { useT } from '@/i18n/useT';
 import type {
@@ -10,7 +11,6 @@ import type {
   IndexedFolder,
   ReadingPathItem,
   StructuralFinding,
-  WorkspaceInsights,
 } from '@/types';
 
 function confidenceBar(pct: number): string {
@@ -28,23 +28,14 @@ export function Insights(): JSX.Element {
   const [foldersState] = useAsyncData<IndexedFolder[]>(() =>
     tauriClient.listIndexedFolders(),
   );
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [insights, setInsights] = useState<WorkspaceInsights | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (selectedId === null) return;
-    setLoading(true);
-    setError(null);
-    tauriClient
-      .getWorkspaceInsights(selectedId)
-      .then(setInsights)
-      .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : String(err)),
-      )
-      .finally(() => setLoading(false));
-  }, [selectedId]);
+  const [selectedId, setSelectedId] = useWorkspaceRoute(foldersState);
+  const resource = useWorkspaceResource(
+    selectedId,
+    tauriClient.getWorkspaceInsights,
+  );
+  const insights = resource?.status === 'ready' ? resource.data : null;
+  const loading = resource?.status === 'loading';
+  const error = resource?.status === 'error' ? resource.message : null;
 
   if (foldersState.status === 'loading') {
     return <LoadingState label={t.general.loading} />;

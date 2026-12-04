@@ -27,11 +27,7 @@ pub fn start_analysis(
         }
     };
 
-    if manager.is_running(workspace_id) {
-        return Err(AppError::AnalysisAlreadyRunning(workspace_id));
-    }
-
-    let token = manager.register(workspace_id);
+    let token = manager.try_register(workspace_id)?;
     let app_for_thread = app.clone();
 
     std::thread::spawn(move || {

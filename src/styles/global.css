@@ -1,17 +1,18 @@
 :root {
-  --cc-bg: #0f1115;
-  --cc-surface: #181b22;
-  --cc-surface-hover: #1f232c;
-  --cc-border: #2a2f3a;
-  --cc-text: #e4e7eb;
-  --cc-text-muted: #8b929e;
-  --cc-accent: #5b8def;
-  --cc-accent-hover: #4a7de0;
-  --cc-danger: #ef5b5b;
-  --cc-success: #5bef8d;
-  --cc-radius: 6px;
-  --cc-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --cc-mono: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+  --cc-bg: #151619;
+  --cc-surface: #1b1e24;
+  --cc-surface-hover: #232831;
+  --cc-border: #343a46;
+  --cc-text: #f2f6fc;
+  --cc-text-muted: #aab5c6;
+  --cc-accent: #a8d8ff;
+  --cc-accent-hover: #cce9ff;
+  --cc-danger: #ff9082;
+  --cc-success: #83c7a6;
+  --cc-radius: 9px;
+  --cc-font:
+    'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --cc-mono: 'Geist Mono', 'SF Mono', 'Cascadia Code', Consolas, monospace;
 }
 
 *,
@@ -56,7 +57,7 @@ a {
 }
 
 .app-sidebar {
-  width: 220px;
+  width: 202px;
   background: var(--cc-surface);
   border-right: 1px solid var(--cc-border);
   display: flex;
@@ -66,17 +67,14 @@ a {
 }
 
 .app-brand {
-  padding: 0 20px 20px;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.app-brand-sub {
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--cc-text-muted);
-  letter-spacing: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 16px 28px;
+  color: var(--cc-text);
+  font-size: 16px;
+  font-weight: 680;
+  letter-spacing: -0.035em;
 }
 
 .app-nav {
@@ -305,7 +303,7 @@ a {
 
 .btn-primary {
   background: var(--cc-accent);
-  color: #fff;
+  color: #122238;
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -527,21 +525,6 @@ a {
   margin-left: auto;
 }
 
-.home-quick-actions {
-  margin-bottom: 24px;
-}
-
-.home-cta {
-  padding: 12px 24px;
-  font-size: 15px;
-}
-
-.home-hint {
-  margin-top: 10px;
-  font-size: 13px;
-  color: var(--cc-text-muted);
-}
-
 .panel-title {
   font-size: 12px;
   text-transform: uppercase;
@@ -720,7 +703,7 @@ a {
 
 .graph-layout {
   display: grid;
-  grid-template-columns: 1fr 280px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
   gap: 16px;
   flex: 1;
   min-height: 0;
@@ -1085,4 +1068,32 @@ a {
 
 .git-hotspots {
   margin-top: 12px;
+}
+
+.workspace-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px 28px;
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--cc-border);
+}
+
+.workspace-header .page-subtitle {
+  margin-bottom: 0;
+}
+
+.workspace-header .btn {
+  min-height: 38px;
+}
+
+.insights-page .reading-item {
+  border-left: 2px solid #536c85;
+}
+
+.insights-page .reading-item:hover,
+.insights-page .reading-item:focus-visible {
+  border-left-color: var(--cc-accent);
 }

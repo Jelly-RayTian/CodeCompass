@@ -9,11 +9,16 @@ use super::Database;
 pub fn create_scan_run(db: &Database, workspace_id: i64) -> Result<ScanRun, AppError> {
     let now = now_epoch_secs();
     let conn = db.lock()?;
-    conn.execute(
+    let inserted = conn.execute(
         "INSERT INTO scan_runs (workspace_id, status, started_at, phase) \
-         VALUES (?1, ?2, ?3, ?4)",
-        params![workspace_id, "queued", now, "queued"],
+         SELECT ?1, 'queued', ?2, 'queued' WHERE NOT EXISTS ( \
+           SELECT 1 FROM scan_runs WHERE workspace_id = ?1 AND status IN ('queued', 'running') \
+         )",
+        params![workspace_id, now],
     )?;
+    if inserted == 0 {
+        return Err(AppError::ScanAlreadyRunning(workspace_id));
+    }
     let id = conn.last_insert_rowid();
     Ok(ScanRun {
         id,

@@ -23,6 +23,8 @@
     "bench:summary": "cd src-tauri && cargo run --release --example bench_summary"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
     "@monaco-editor/react": "^4.7.0",
     "@tauri-apps/api": "^2.1.1",
     "@xyflow/react": "^12.11.0",

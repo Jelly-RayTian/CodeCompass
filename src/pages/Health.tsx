@@ -2,9 +2,11 @@ import { useState } from 'react';
 
 import { tauriClient } from '@/lib/tauriClient';
 import { useAsyncData } from '@/lib/useAsyncData';
+import { useWorkspaceRoute } from '@/lib/workspaceRoute';
+import { useWorkspaceResource } from '@/lib/useWorkspaceResource';
 import { LoadingState } from '@/components/LoadingState';
 import { useT } from '@/i18n/useT';
-import type { FileHealth, IndexedFolder, RepositoryHealth } from '@/types';
+import type { FileHealth, IndexedFolder } from '@/types';
 
 function riskBar(score: number): string {
   const p = Math.round(score);
@@ -35,24 +37,15 @@ export function Health(): JSX.Element {
   const [foldersState] = useAsyncData<IndexedFolder[]>(() =>
     tauriClient.listIndexedFolders(),
   );
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [health, setHealth] = useState<RepositoryHealth | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useWorkspaceRoute(foldersState);
+  const resource = useWorkspaceResource(
+    selectedId,
+    tauriClient.getRepositoryHealth,
+  );
+  const health = resource?.status === 'ready' ? resource.data : null;
+  const loading = resource?.status === 'loading';
+  const error = resource?.status === 'error' ? resource.message : null;
   const [showAll, setShowAll] = useState(false);
-
-  const fetchHealth = (id: number) => {
-    setLoading(true);
-    setError(null);
-    setHealth(null);
-    tauriClient
-      .getRepositoryHealth(id)
-      .then(setHealth)
-      .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : String(err)),
-      )
-      .finally(() => setLoading(false));
-  };
 
   if (foldersState.status === 'loading') {
     return <LoadingState label={t.general.loading} />;
@@ -75,7 +68,6 @@ export function Health(): JSX.Element {
             const id = Number(e.target.value) || null;
             setSelectedId(id);
             setShowAll(false);
-            if (id !== null) fetchHealth(id);
           }}
         >
           <option value="">{t.health.selectFolder}</option>

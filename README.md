@@ -13,7 +13,15 @@
 
 **Status: v1.0.2 Stable** — release-hardened Windows distribution.
 
-CodeCompass analyzes TypeScript and JavaScript projects to help you navigate, understand, and assess codebases — entirely offline. No cloud uploads, no AI training on your source code, no network requests after installation.
+CodeCompass analyzes TypeScript and JavaScript projects to help you navigate, understand, and assess codebases — entirely offline. Repository analysis runs locally. Importing a public GitHub repository downloads its source; CodeCompass does not upload your workspace.
+
+## Open a repository
+
+Choose a local folder, open the bundled sample, or enter a public GitHub
+repository as `owner/repository` or a GitHub HTTPS URL. CodeCompass downloads
+and retains an immutable local snapshot of the supported source and metadata
+for a GitHub import. The source is scanned and analyzed on the Mac, then the
+dependency graph opens. Repeat imports reuse an identical snapshot.
 
 ## Why I Built CodeCompass
 
@@ -91,6 +99,25 @@ Download from [Releases](https://github.com/Jelly-RayTian/CodeCompass/releases):
 
 **Uninstall**: Settings → Apps → CodeCompass → Uninstall. Your source files are never modified.
 
+### macOS build
+
+The macOS packaging workflow builds a universal disk image for Apple Silicon
+and Intel. The package targets macOS 12 or later. It uses an ad-hoc signature
+and has no Apple notarization. A downloaded build may require approval in
+macOS Privacy & Security.
+
+On a Mac with Xcode Command Line Tools, Node.js 22 and Rust stable:
+
+```bash
+npm ci
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+npm run tauri:build -- --target universal-apple-darwin
+```
+
+The bundles go to `src-tauri/target/universal-apple-darwin/release/bundle/`.
+The GitHub Actions workflow **Build macOS** verifies both CPU architectures,
+checks the app signature and uploads the DMG with its build log.
+
 ## Development
 
 ```bash
@@ -131,7 +158,7 @@ results.
 
 - **100% local** — your source code never leaves your machine
 - **No telemetry** — zero analytics, zero usage tracking
-- **No network requests at runtime** — verified by static audit
+- **Local workflow works offline** — explicitly importing from GitHub makes an HTTPS download; scan and analysis run locally.
 - **No secrets logging** — source contents, API keys, and tokens are never logged
 - **Read-only analysis** — CodeCompass never executes, modifies, or deletes your code
 

@@ -1,25 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   Background,
   Controls,
+  MarkerType,
   type Edge,
   type FitViewOptions,
-  type Node,
   ReactFlow,
-  useEdgesState,
   useNodesState,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
+import '@/styles/dependencyGraph.css';
 
+import {
+  DependencyFileNode,
+  type FileNode,
+} from '@/components/DependencyFileNode';
+import { DependencyCamera } from '@/components/DependencyCamera';
+import { placeDependencyNodes } from '@/lib/dependencyLayout';
 import { tauriClient } from '@/lib/tauriClient';
+import { useWorkspaceRoute } from '@/lib/workspaceRoute';
+import { useWorkspaceResource } from '@/lib/useWorkspaceResource';
 import { useAsyncData } from '@/lib/useAsyncData';
-import type {
-  DependencyGraph,
-  GraphEdge,
-  GraphNode,
-  IndexedFolder,
-} from '@/types';
+import type { GraphEdge, GraphNode, IndexedFolder } from '@/types';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { LoadingState } from '@/components/LoadingState';
@@ -27,132 +30,72 @@ import { useT } from '@/i18n/useT';
 
 const fitViewOptions: FitViewOptions = { padding: 0.2, maxZoom: 1.5 };
 
-function extensionColor(ext: string | null): string {
-  switch (ext) {
-    case 'ts':
-      return '#3178c6';
-    case 'tsx':
-      return '#5ba0f5';
-    case 'js':
-      return '#f7df1e';
-    case 'jsx':
-      return '#61dafb';
-    default:
-      return '#888';
-  }
-}
+const nodeTypes = { dependencyFile: DependencyFileNode };
+const arrow = { type: MarkerType.ArrowClosed, width: 15, height: 15 };
 
-function toFlowNodes(nodes: GraphNode[]): Node[] {
-  return nodes.map((n) => ({
-    id: String(n.fileId),
-    type: 'default',
+function toFlowNodes(nodes: GraphNode[], edges: GraphEdge[]): FileNode[] {
+  const positions = placeDependencyNodes(nodes, edges);
+  return nodes.map((file) => ({
+    id: String(file.fileId),
+    type: 'dependencyFile',
+    ariaLabel: file.relativePath,
     data: {
-      label: n.name,
-      fileId: n.fileId,
-      path: n.relativePath,
-      ext: n.extension,
-      incoming: n.incomingCount,
-      outgoing: n.outgoingCount,
+      name: file.name,
+      path: file.relativePath,
+      extension: file.extension,
     },
-    position: { x: 0, y: 0 },
-    style: {
-      background: '#fff',
-      border: `2px solid ${extensionColor(n.extension)}`,
-      borderRadius: '6px',
-      padding: '8px 14px',
-      fontSize: 12,
-      width: Math.max(120, n.name.length * 7 + 40),
-    },
+    position: positions.get(file.fileId) ?? { x: 0, y: 0 },
   }));
 }
 
 function toFlowEdges(edges: GraphEdge[]): Edge[] {
-  return edges.map((e, i) => ({
-    id: `${e.sourceFileId}-${e.targetFileId}-${i}`,
-    source: String(e.sourceFileId),
-    target: String(e.targetFileId),
-    animated: false,
-    style: { stroke: '#94a3b8', strokeWidth: 1.5 },
-    markerEnd: { type: 'arrowclosed' as const },
+  return edges.map((edge, i) => ({
+    id: `${edge.sourceFileId}-${edge.targetFileId}-${i}`,
+    source: String(edge.sourceFileId),
+    target: String(edge.targetFileId),
+    type: 'smoothstep',
+    markerEnd: { ...arrow, color: '#6c7f97' },
+    style: { stroke: '#6c7f97', strokeWidth: 1.2 },
   }));
 }
 
-function simpleLayout(nodes: Node[], _edges: Edge[]): { nodes: Node[] } {
-  const cols = Math.ceil(Math.sqrt(nodes.length));
-  const spacing = 180;
-  return {
-    nodes: nodes.map((n, i) => ({
-      ...n,
-      position: {
-        x: (i % cols) * spacing + 50,
-        y: Math.floor(i / cols) * 80 + 50,
-      },
-    })),
-  };
-}
-
-interface SelectedFileDetail {
-  fileId: number;
-  name: string;
-  path: string;
-  imports: { specifier: string; importType: string }[];
-  importedBy: { path: string; specifier: string }[];
-}
-
 export function Graph(): JSX.Element {
-  const navigate = useNavigate();
-  const { t } = useT();
-  const [foldersState] = useAsyncData<IndexedFolder[]>(() =>
+  const { t, lang } = useT();
+  const zh = lang === 'zh';
+  const [foldersState, reloadFolders] = useAsyncData<IndexedFolder[]>(() =>
     tauriClient.listIndexedFolders(),
   );
 
-  const [selectedFolderId, setSelectedFolderId] = useState<number | null>(null);
-  const [graphData, setGraphData] = useState<DependencyGraph | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [selectedFolderId, setSelectedFolderId] =
+    useWorkspaceRoute(foldersState);
+  const resource = useWorkspaceResource(
+    selectedFolderId,
+    tauriClient.getDependencyGraph,
+  );
+  const graphData = resource?.status === 'ready' ? resource.data : null;
+  const loading = resource?.status === 'loading';
+  const error = resource?.status === 'error' ? resource.message : null;
   const [filter, setFilter] = useState('');
   const [folderFilter, setFolderFilter] = useState('');
-  const [selectedDetail, setSelectedDetail] =
-    useState<SelectedFileDetail | null>(null);
 
-  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
-
-  const loadGraph = useCallback(
-    async (folderId: number) => {
-      setLoading(true);
-      setError(null);
-      setSelectedDetail(null);
-      try {
-        const data = await tauriClient.getDependencyGraph(folderId);
-        setGraphData(data);
-        const flowNodes = toFlowNodes(data.nodes);
-        const flowEdges = toFlowEdges(data.edges);
-        const laidOut = simpleLayout(flowNodes, flowEdges);
-        setNodes(laidOut.nodes);
-        setEdges(flowEdges);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
-      } finally {
-        setLoading(false);
-      }
-    },
-    [setNodes, setEdges],
-  );
+  const [focusOnly, setFocusOnly] = useState(false);
+  const [emphasizedId, setEmphasizedId] = useState<string | null>(null);
+  const [nodes, setNodes, onNodesChange] = useNodesState<FileNode>([]);
+  const selectedFileId = nodes.find((node) => node.selected)?.id ?? null;
+  const edges = useMemo(() => toFlowEdges(graphData?.edges ?? []), [graphData]);
 
   useEffect(() => {
-    if (selectedFolderId !== null) {
-      loadGraph(selectedFolderId);
-    }
-  }, [selectedFolderId, loadGraph]);
+    setEmphasizedId(null);
+    setFocusOnly(false);
+    setNodes(
+      graphData === null ? [] : toFlowNodes(graphData.nodes, graphData.edges),
+    );
+  }, [graphData, setNodes]);
 
   const filteredNodes = useMemo(
     () =>
       nodes.filter((n) => {
-        const data = n.data as {
-          label: string;
-          path: string;
-        };
+        const data = n.data;
         if (filter && !data.path.toLowerCase().includes(filter.toLowerCase()))
           return false;
         if (
@@ -168,57 +111,129 @@ export function Graph(): JSX.Element {
     [nodes, filter, folderFilter],
   );
 
+  const shownNodes = useMemo(() => {
+    const focus =
+      focusOnly && selectedFileId !== null ? Number(selectedFileId) : null;
+    let positions: ReturnType<typeof placeDependencyNodes> | null = null;
+    let shown = filteredNodes;
+    if (focus !== null && graphData !== null) {
+      const incident = graphData.edges.filter(
+        (edge) => edge.sourceFileId === focus || edge.targetFileId === focus,
+      );
+      const ids = new Set([
+        focus,
+        ...incident.flatMap((edge) => [edge.sourceFileId, edge.targetFileId]),
+      ]);
+      shown = filteredNodes.filter((node) => ids.has(Number(node.id)));
+      const visibleIds = new Set(shown.map((node) => Number(node.id)));
+      positions = placeDependencyNodes(
+        graphData.nodes.filter((node) => visibleIds.has(node.fileId)),
+        incident,
+        focus,
+      );
+    }
+
+    const related = new Set([selectedFileId]);
+    for (const edge of edges) {
+      if (edge.source === selectedFileId) related.add(edge.target);
+      if (edge.target === selectedFileId) related.add(edge.source);
+    }
+    return shown.map((node) => ({
+      ...node,
+      position: positions?.get(Number(node.id)) ?? node.position,
+      className:
+        node.id === emphasizedId
+          ? 'dependency-node-emphasized'
+          : selectedFileId !== null && !related.has(node.id)
+            ? 'dependency-node-muted'
+            : '',
+    }));
+  }, [
+    filteredNodes,
+    focusOnly,
+    graphData,
+    selectedFileId,
+    emphasizedId,
+    edges,
+  ]);
+
   const filteredEdges = useMemo(() => {
-    const nodeIds = new Set(filteredNodes.map((n) => n.id));
-    return edges.filter((e) => nodeIds.has(e.source) && nodeIds.has(e.target));
-  }, [edges, filteredNodes]);
-
-  const handleNodeClick = useCallback(
-    (_event: React.MouseEvent, node: Node) => {
-      const data = node.data as {
-        fileId: number;
-        label: string;
-        path: string;
-        incoming: number;
-        outgoing: number;
-      };
-      if (graphData === null) return;
-
-      const imports = graphData.edges
-        .filter((e) => e.sourceFileId === data.fileId)
-        .map((e) => ({
-          specifier:
-            graphData.nodes.find((n) => n.fileId === e.targetFileId)
-              ?.relativePath ?? `#${e.targetFileId}`,
-          importType: e.importType,
-        }));
-
-      const importedBy = graphData.edges
-        .filter((e) => e.targetFileId === data.fileId)
-        .map((e) => ({
-          path:
-            graphData.nodes.find((n) => n.fileId === e.sourceFileId)
-              ?.relativePath ?? `#${e.sourceFileId}`,
-          specifier: graphData.edges
-            .filter(
-              (x) =>
-                x.sourceFileId === e.sourceFileId &&
-                x.targetFileId === e.targetFileId,
-            )
-            .map((x) => x.importType)
-            .join(', '),
-        }));
-
-      setSelectedDetail({
-        fileId: data.fileId,
-        name: data.label,
-        path: data.path,
-        imports,
-        importedBy,
+    const nodeIds = new Set(shownNodes.map((node) => node.id));
+    return edges
+      .filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target))
+      .map((edge) => {
+        if (selectedFileId === null) return edge;
+        const imports = edge.source === selectedFileId;
+        const referencedBy = edge.target === selectedFileId;
+        const color = imports
+          ? '#a8d8ff'
+          : referencedBy
+            ? '#89afc8'
+            : '#657589';
+        return {
+          ...edge,
+          animated: imports || referencedBy,
+          markerEnd: { ...arrow, color },
+          style: {
+            stroke: color,
+            strokeWidth:
+              edge.source === emphasizedId || edge.target === emphasizedId
+                ? 3
+                : 1.5,
+            opacity: imports || referencedBy ? 1 : 0.2,
+          },
+        };
       });
+  }, [edges, shownNodes, selectedFileId, emphasizedId]);
+
+  const selectFile = useCallback(
+    (id: string | null) => {
+      setNodes((current) =>
+        current.map((node) => {
+          const selected = node.id === id;
+          return Boolean(node.selected) === selected
+            ? node
+            : { ...node, selected };
+        }),
+      );
+      setEmphasizedId(null);
+      if (id === null) setFocusOnly(false);
     },
-    [graphData],
+    [setNodes],
   );
+
+  useEffect(() => {
+    if (selectedFileId === null) setFocusOnly(false);
+  }, [selectedFileId]);
+
+  const selectedDetail = useMemo(() => {
+    const fileId = Number(selectedFileId);
+    if (graphData === null || selectedFileId === null) return null;
+    const file = graphData.nodes.find((node) => node.fileId === fileId);
+    if (file === undefined) return null;
+    const paths = new Map(
+      graphData.nodes.map((node) => [node.fileId, node.relativePath]),
+    );
+
+    return {
+      name: file.name,
+      path: file.relativePath,
+      imports: graphData.edges
+        .filter((edge) => edge.sourceFileId === fileId)
+        .map((edge) => ({
+          id: String(edge.targetFileId),
+          specifier: paths.get(edge.targetFileId) ?? `#${edge.targetFileId}`,
+          importType: edge.importType,
+        })),
+      importedBy: graphData.edges
+        .filter((edge) => edge.targetFileId === fileId)
+        .map((edge) => ({
+          id: String(edge.sourceFileId),
+          path: paths.get(edge.sourceFileId) ?? `#${edge.sourceFileId}`,
+          specifier: edge.importType,
+        })),
+    };
+  }, [graphData, selectedFileId]);
 
   if (foldersState.status === 'loading') {
     return <LoadingState label={t.general.loading} />;
@@ -228,7 +243,7 @@ export function Graph(): JSX.Element {
       <ErrorState
         title={t.workspaces.loadError}
         description={foldersState.message}
-        onRetry={() => window.location.reload()}
+        onRetry={reloadFolders}
       />
     );
   }
@@ -236,13 +251,14 @@ export function Graph(): JSX.Element {
   const folders = foldersState.data;
 
   return (
-    <div className="graph-page">
+    <div className="graph-page observatory-page">
       <h1 className="page-title">{t.graph.title}</h1>
       <p className="page-subtitle">{t.graph.subtitle}</p>
 
-      <div className="toolbar">
+      <div className="toolbar graph-tools">
         <select
           className="select"
+          aria-label={t.graph.selectFolder}
           value={selectedFolderId ?? ''}
           onChange={(e) => {
             const id = Number(e.target.value);
@@ -326,49 +342,96 @@ export function Graph(): JSX.Element {
             </div>
           )}
 
-          <div className="graph-layout">
-            <div className="graph-canvas">
-              <ReactFlow
-                nodes={filteredNodes}
-                edges={filteredEdges}
-                onNodesChange={onNodesChange}
-                onEdgesChange={onEdgesChange}
-                onNodeClick={handleNodeClick}
-                fitView
-                fitViewOptions={fitViewOptions}
-                nodesDraggable
-                nodesConnectable={false}
-                elementsSelectable
-                minZoom={0.1}
-                maxZoom={2}
-              >
-                <Background />
-                <Controls />
-              </ReactFlow>
+          <div
+            className={`graph-layout graph-observatory${selectedDetail === null ? '' : ' has-inspector'}`}
+          >
+            <div className="graph-stage">
+              <div className="graph-stage-toolbar">
+                <div
+                  className="graph-legend"
+                  aria-label={zh ? '依赖方向' : 'Dependency direction'}
+                >
+                  <span className="graph-legend-imports">
+                    {t.graph.imports}
+                  </span>
+                  <span className="graph-legend-references">
+                    {t.graph.importedBy}
+                  </span>
+                </div>
+                {selectedDetail !== null && (
+                  <button
+                    className="btn btn-secondary"
+                    type="button"
+                    aria-pressed={focusOnly}
+                    onClick={() => setFocusOnly(!focusOnly)}
+                  >
+                    {focusOnly
+                      ? zh
+                        ? '全部文件'
+                        : 'Show full map'
+                      : zh
+                        ? '聚焦直接依赖'
+                        : 'Focus direct dependencies'}
+                  </button>
+                )}
+              </div>
+              <div className="graph-canvas">
+                <ReactFlow
+                  key={
+                    focusOnly
+                      ? `focus-${selectedFileId}`
+                      : `workspace-${selectedFolderId}`
+                  }
+                  nodeTypes={nodeTypes}
+                  nodes={shownNodes}
+                  edges={filteredEdges}
+                  onNodesChange={onNodesChange}
+                  selectNodesOnDrag={false}
+                  colorMode="dark"
+                  fitView
+                  fitViewOptions={fitViewOptions}
+                  nodesDraggable={!focusOnly}
+                  nodesConnectable={false}
+                  elementsSelectable
+                  minZoom={0.1}
+                  maxZoom={2}
+                >
+                  <DependencyCamera selectedId={selectedFileId} />
+                  <Background gap={24} size={1} color="#8099be56" />
+                  <Controls />
+                </ReactFlow>
+              </div>
             </div>
 
             {selectedDetail !== null && (
-              <div className="graph-detail">
-                <h3 className="panel-title">{selectedDetail.name}</h3>
-                <div className="file-detail-row">
-                  <span>{t.graph.path}</span>
-                  <span>{selectedDetail.path}</span>
+              <aside
+                className="graph-detail graph-inspector"
+                aria-labelledby="graph-selected-file"
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') selectFile(null);
+                }}
+              >
+                <div className="graph-inspector-heading">
+                  <h2 id="graph-selected-file">{selectedDetail.name}</h2>
+                  <button
+                    className="graph-inspector-close"
+                    type="button"
+                    aria-label={zh ? '关闭详情' : 'Close file details'}
+                    onClick={() => selectFile(null)}
+                  >
+                    ×
+                  </button>
                 </div>
+                <p className="graph-file-path">{selectedDetail.path}</p>
 
-                <button
-                  className="btn btn-secondary"
-                  style={{ marginTop: 8, width: '100%' }}
-                  onClick={() =>
-                    navigate(
-                      `/viewer?workspaceId=${selectedFolderId}&path=${encodeURIComponent(
-                        selectedDetail.path,
-                      )}`,
-                    )
-                  }
-                  type="button"
+                <Link
+                  className="btn btn-primary graph-source-link"
+                  to={`/viewer?workspaceId=${selectedFolderId}&path=${encodeURIComponent(
+                    selectedDetail.path,
+                  )}`}
                 >
                   {t.graph.viewSource}
-                </button>
+                </Link>
 
                 <h4 className="detail-label">
                   {t.graph.imports} ({selectedDetail.imports.length})
@@ -379,8 +442,18 @@ export function Graph(): JSX.Element {
                   <ul className="history-list">
                     {selectedDetail.imports.map((imp, i) => (
                       <li key={i} className="history-item">
-                        <span>{imp.specifier}</span>
-                        <span className="muted"> {imp.importType}</span>
+                        <button
+                          type="button"
+                          className="graph-evidence-link"
+                          onMouseEnter={() => setEmphasizedId(imp.id)}
+                          onMouseLeave={() => setEmphasizedId(null)}
+                          onFocus={() => setEmphasizedId(imp.id)}
+                          onBlur={() => setEmphasizedId(null)}
+                          onClick={() => selectFile(imp.id)}
+                        >
+                          <span>{imp.specifier}</span>
+                          <span>{imp.importType}</span>
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -395,20 +468,23 @@ export function Graph(): JSX.Element {
                   <ul className="history-list">
                     {selectedDetail.importedBy.map((imp, i) => (
                       <li key={i} className="history-item">
-                        <span>{imp.path}</span>
-                        <span className="muted"> ({imp.specifier})</span>
+                        <button
+                          type="button"
+                          className="graph-evidence-link"
+                          onMouseEnter={() => setEmphasizedId(imp.id)}
+                          onMouseLeave={() => setEmphasizedId(null)}
+                          onFocus={() => setEmphasizedId(imp.id)}
+                          onBlur={() => setEmphasizedId(null)}
+                          onClick={() => selectFile(imp.id)}
+                        >
+                          <span>{imp.path}</span>
+                          <span>{imp.specifier}</span>
+                        </button>
                       </li>
                     ))}
                   </ul>
                 )}
-              </div>
-            )}
-
-            {selectedDetail === null && nodes.length > 0 && (
-              <div className="graph-detail">
-                <div className="panel-title">{t.graph.fileDetails}</div>
-                <div className="muted">{t.graph.clickNode}</div>
-              </div>
+              </aside>
             )}
           </div>
 

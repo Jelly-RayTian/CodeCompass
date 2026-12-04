@@ -5,13 +5,15 @@ import { Nav } from './Nav';
 export function AppShell(): JSX.Element {
   return (
     <div className="app-layout">
-      <aside className="app-sidebar">
+      <header className="app-sidebar">
         <div className="app-brand">
-          CodeCompass
-          <div className="app-brand-sub">Understand any codebase</div>
+          <span className="brand-mark" aria-hidden="true">
+            <i />
+          </span>
+          <span>CodeCompass</span>
         </div>
         <Nav />
-      </aside>
+      </header>
       <main className="app-content" role="main">
         <Outlet />
       </main>

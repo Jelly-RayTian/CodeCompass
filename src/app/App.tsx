@@ -5,12 +5,16 @@ import { AppShell } from './AppShell';
 import { LoadingState } from '@/components/LoadingState';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import { GitEvolution } from '@/pages/GitEvolution';
-import { Graph } from '@/pages/Graph';
 import { Health } from '@/pages/Health';
 import { Home } from '@/pages/Home';
 import { Insights } from '@/pages/Insights';
 import { Settings } from '@/pages/Settings';
 import { Workspaces } from '@/pages/Workspaces';
+
+const Graph = lazy(async () => {
+  const module = await import('@/pages/Graph');
+  return { default: module.Graph };
+});
 
 const Viewer = lazy(async () => {
   const module = await import('@/pages/Viewer');
@@ -35,7 +39,14 @@ export function App({ initialEntries }: AppProps = {}): JSX.Element {
           <Route element={<AppShell />}>
             <Route index element={<Home />} />
             <Route path="workspaces" element={<Workspaces />} />
-            <Route path="graph" element={<Graph />} />
+            <Route
+              path="graph"
+              element={
+                <Suspense fallback={<LoadingState label="Loading graph…" />}>
+                  <Graph />
+                </Suspense>
+              }
+            />
             <Route path="insights" element={<Insights />} />
             <Route path="health" element={<Health />} />
             <Route path="evolution" element={<GitEvolution />} />

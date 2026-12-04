@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { LangContext } from './LangContext';
@@ -14,9 +14,6 @@ function loadLang(): Lang {
   } catch {
     // localStorage not available
   }
-  // Default to browser language
-  const nav = navigator.language?.toLowerCase() ?? '';
-  if (nav.startsWith('zh')) return 'zh';
   return 'en';
 }
 
@@ -37,6 +34,10 @@ export function LanguageProvider({
       // ignore
     }
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  }, [lang]);
 
   const value = useMemo(
     () => ({ lang, t: translations[lang], setLang }),

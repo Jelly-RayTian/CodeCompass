@@ -5,6 +5,7 @@ pub mod error;
 pub mod git;
 pub mod models;
 pub mod platform;
+pub mod repository;
 pub mod scanner;
 pub mod tasks;
 
@@ -69,6 +70,8 @@ pub fn run() {
             commands::insights::get_workspace_insights,
             commands::plugin::get_plugin_info,
             commands::source::read_source_file,
+            commands::repository::prepare_repository,
+            commands::repository::scan_and_analyze_workspace,
             commands::symbols::search_symbols_command,
             commands::symbols::get_file_outline_command,
             commands::workspaces::list_workspaces,

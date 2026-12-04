@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { listen } from '@tauri-apps/api/event';
 
 import { tauriClient } from '@/lib/tauriClient';
+import { withWorkspace } from '@/lib/workspaceRoute';
 import { useAsyncData } from '@/lib/useAsyncData';
 import type {
   AnalysisDiagnostic,
@@ -511,19 +512,21 @@ export function Workspaces(): JSX.Element {
       : null;
 
   return (
-    <>
-      <h1 className="page-title">{t.workspaces.title}</h1>
-      <p className="page-subtitle">{t.workspaces.subtitle}</p>
-
-      <div className="toolbar">
+    <div className="workspace-page">
+      <header className="workspace-header">
+        <div>
+          <h1 className="page-title">{t.workspaces.title}</h1>
+          <p className="page-subtitle">{t.workspaces.subtitle}</p>
+        </div>
         <button
           className="btn btn-primary"
           onClick={handleAddFolder}
           type="button"
         >
+          <span aria-hidden="true">+</span>
           {t.workspaces.addFolder}
         </button>
-      </div>
+      </header>
 
       {warning !== null && (
         <div className="banner banner-warning" role="alert">
@@ -727,7 +730,23 @@ export function Workspaces(): JSX.Element {
 
       {selectedFolderId !== null && (
         <div className="workspace-detail">
-          <h2 className="section-title">{t.workspaces.filesAndHistory}</h2>
+          <div className="workspace-detail-heading">
+            <h2 className="section-title">{t.workspaces.filesAndHistory}</h2>
+            <div className="toolbar">
+              <Link
+                className="btn btn-secondary"
+                to={withWorkspace('/graph', selectedFolderId)}
+              >
+                {t.nav.graph} ↗
+              </Link>
+              <Link
+                className="btn btn-secondary"
+                to={withWorkspace('/insights', selectedFolderId)}
+              >
+                {t.nav.insights} ↗
+              </Link>
+            </div>
+          </div>
           <div className="detail-grid">
             <div className="detail-panel">
               <div className="panel-title">{t.workspaces.indexedFileTree}</div>
@@ -927,6 +946,6 @@ export function Workspaces(): JSX.Element {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
