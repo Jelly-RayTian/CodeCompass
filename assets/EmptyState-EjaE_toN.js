@@ -1,0 +1,1 @@
+import{j as e}from"./index-Dfrlslmd.js";function m({icon:t="📁",title:s,description:a}){return e.jsxs("div",{className:"empty-state",children:[e.jsx("div",{className:"empty-state-icon","aria-hidden":"true",children:t}),e.jsx("div",{className:"empty-state-title",children:s}),e.jsx("div",{className:"empty-state-desc",children:a})]})}export{m as E};
