@@ -170,6 +170,13 @@ over the returned node set only, bounding response size. The frontend
 shows a warning banner and offers path/directory filters to narrow the
 view.
 
+The file graph groups scopes of 32 or more files into directory regions.
+Common monorepo roots use the package directory, and large groups can
+split further by source directory. React Flow uses the same viewport for
+region backgrounds and file nodes. The directory picker zooms to a region
+without hiding cross-directory imports. Small graphs and the direct
+dependency focus view use the original left-to-right layout.
+
 ## Persistence Flow
 
 1. `Database::open` creates the app-data directory if needed.

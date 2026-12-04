@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Background,
   Controls,
   MarkerType,
+  MiniMap,
   type Edge,
   type FitViewOptions,
+  type ReactFlowInstance,
   ReactFlow,
+  ViewportPortal,
   useNodesState,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -23,7 +26,10 @@ import {
   type ArchitectureRole,
 } from '@/lib/architectureModel';
 import { DependencyCamera } from '@/components/DependencyCamera';
-import { placeDependencyNodes } from '@/lib/dependencyLayout';
+import {
+  placeDependencyNodes,
+  placeDependencyRegions,
+} from '@/lib/dependencyLayout';
 import { tauriClient } from '@/lib/tauriClient';
 import { useWorkspaceRoute } from '@/lib/workspaceRoute';
 import { useWorkspaceResource } from '@/lib/useWorkspaceResource';
@@ -39,8 +45,10 @@ const fitViewOptions: FitViewOptions = { padding: 0.2, maxZoom: 1.5 };
 const nodeTypes = { dependencyFile: DependencyFileNode };
 const arrow = { type: MarkerType.ArrowClosed, width: 15, height: 15 };
 
-function toFlowNodes(nodes: GraphNode[], edges: GraphEdge[]): FileNode[] {
-  const positions = placeDependencyNodes(nodes, edges);
+function toFlowNodes(
+  nodes: GraphNode[],
+  positions: ReturnType<typeof placeDependencyNodes>,
+): FileNode[] {
   return nodes.map((file) => ({
     id: String(file.fileId),
     type: 'dependencyFile',
@@ -54,14 +62,15 @@ function toFlowNodes(nodes: GraphNode[], edges: GraphEdge[]): FileNode[] {
   }));
 }
 
-function toFlowEdges(edges: GraphEdge[]): Edge[] {
+function toFlowEdges(edges: GraphEdge[], grouped: boolean): Edge[] {
+  const color = grouped ? '#859dbb50' : '#6c7f97';
   return edges.map((edge, i) => ({
     id: `${edge.sourceFileId}-${edge.targetFileId}-${i}`,
     source: String(edge.sourceFileId),
     target: String(edge.targetFileId),
     type: 'smoothstep',
-    markerEnd: { ...arrow, color: '#6c7f97' },
-    style: { stroke: '#6c7f97', strokeWidth: 1.2 },
+    markerEnd: { ...arrow, color },
+    style: { stroke: color, strokeWidth: 1.2 },
   }));
 }
 
@@ -122,16 +131,30 @@ export function Graph(): JSX.Element {
   const [focusOnly, setFocusOnly] = useState(false);
   const [emphasizedId, setEmphasizedId] = useState<string | null>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState<FileNode>([]);
+  const flow = useRef<ReactFlowInstance<FileNode> | null>(null);
   const selectedFileId = nodes.find((node) => node.selected)?.id ?? null;
-  const edges = useMemo(() => toFlowEdges(graphData?.edges ?? []), [graphData]);
+  const groupedLayout = useMemo(
+    () => (graphData === null ? null : placeDependencyRegions(graphData.nodes)),
+    [graphData],
+  );
+  const edges = useMemo(
+    () => toFlowEdges(graphData?.edges ?? [], groupedLayout !== null),
+    [graphData, groupedLayout],
+  );
 
   useEffect(() => {
     setEmphasizedId(null);
     setFocusOnly(false);
     setNodes(
-      graphData === null ? [] : toFlowNodes(graphData.nodes, graphData.edges),
+      graphData === null
+        ? []
+        : toFlowNodes(
+            graphData.nodes,
+            groupedLayout?.positions ??
+              placeDependencyNodes(graphData.nodes, graphData.edges),
+          ),
     );
-  }, [graphData, setNodes]);
+  }, [graphData, groupedLayout, setNodes]);
 
   const filteredNodes = useMemo(
     () =>
@@ -197,6 +220,18 @@ export function Graph(): JSX.Element {
     emphasizedId,
     edges,
   ]);
+
+  const visibleRegions = useMemo(() => {
+    if (focusOnly || groupedLayout === null) return [];
+    const ids = new Set(shownNodes.map((node) => Number(node.id)));
+    return groupedLayout.regions.flatMap((region) => {
+      const visibleIds = region.fileIds.filter((id) => ids.has(id));
+      return visibleIds.length === 0 ? [] : [{ ...region, visibleIds }];
+    });
+  }, [focusOnly, groupedLayout, shownNodes]);
+
+  const regionLabel = (path: string): string =>
+    path === '.' ? (zh ? '仓库根目录' : 'Repository root') : path;
 
   const filteredEdges = useMemo(() => {
     const nodeIds = new Set(shownNodes.map((node) => node.id));
@@ -410,26 +445,6 @@ export function Graph(): JSX.Element {
               </button>
             </div>
           )}
-          <div className="graph-summary">
-            <span>
-              {graphData.totalFiles} {t.graph.filesIndexed}
-            </span>
-            <span>
-              {graphData.totalImports} {t.graph.internalImports}
-            </span>
-            <span>
-              {graphData.nodes.length} {t.graph.graphNodes}
-            </span>
-            <span>
-              {graphData.edges.length} {t.graph.graphEdges}
-            </span>
-            {graphData.cycles.length > 0 && (
-              <span className="graph-cycle-warn">
-                {graphData.cycles.length} {t.graph.cycleDetected}
-              </span>
-            )}
-          </div>
-
           {graphData.truncated && (
             <div className="banner banner-warning" role="status">
               {t.graph.truncatedWarning
@@ -438,54 +453,115 @@ export function Graph(): JSX.Element {
             </div>
           )}
 
-          {graphData.cycles.length > 0 && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h3 className="section-title">
-                {t.graph.circularDependencies} ({graphData.cycles.length})
-              </h3>
-              {graphData.cycles.slice(0, 5).map((cycle, i) => (
-                <div key={i} className="cycle-path">
-                  {cycle.filePaths.join(' → ')}
-                </div>
-              ))}
-            </div>
-          )}
-
           <div
             className={`graph-layout graph-observatory${selectedDetail === null ? '' : ' has-inspector'}`}
           >
             <div className="graph-stage">
               <div className="graph-stage-toolbar">
-                <div
-                  className="graph-legend"
-                  aria-label={zh ? '依赖方向' : 'Dependency direction'}
-                >
-                  <span className="graph-legend-imports">
-                    {t.graph.imports}
-                  </span>
-                  <span className="graph-legend-references">
-                    {t.graph.importedBy}
-                  </span>
+                <div className="graph-stage-heading">
+                  <h2>{zh ? '文件依赖图' : 'File dependency map'}</h2>
+                  <div className="graph-scope-meta">
+                    <span>
+                      {shownNodes.length}
+                      {shownNodes.length !== graphData.nodes.length &&
+                        ` / ${graphData.nodes.length}`}{' '}
+                      {zh ? '文件' : 'files'}
+                    </span>
+                    <span>
+                      {filteredEdges.length} {zh ? '依赖' : 'imports'}
+                    </span>
+                    {visibleRegions.length > 0 && (
+                      <span>
+                        {visibleRegions.length} {zh ? '个分区' : 'regions'}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                {selectedDetail !== null && (
-                  <button
-                    className="btn btn-secondary"
-                    type="button"
-                    aria-pressed={focusOnly}
-                    onClick={() => setFocusOnly(!focusOnly)}
-                  >
-                    {focusOnly
-                      ? zh
-                        ? '全部文件'
-                        : 'Show full map'
-                      : zh
-                        ? '聚焦直接依赖'
-                        : 'Focus direct dependencies'}
-                  </button>
-                )}
+                <div className="graph-stage-actions">
+                  {visibleRegions.length > 0 && (
+                    <select
+                      className="select graph-region-picker"
+                      aria-label={zh ? '定位目录分区' : 'Jump to a directory'}
+                      value=""
+                      onChange={(event) => {
+                        const region = visibleRegions.find(
+                          ({ path }) => path === event.target.value,
+                        );
+                        if (region === undefined) return;
+                        void flow.current?.fitView({
+                          ...fitViewOptions,
+                          nodes: region.visibleIds.map((id) => ({
+                            id: String(id),
+                          })),
+                          duration: window.matchMedia(
+                            '(prefers-reduced-motion: reduce)',
+                          ).matches
+                            ? 0
+                            : 360,
+                        });
+                      }}
+                    >
+                      <option value="" disabled>
+                        {zh ? '定位目录分区' : 'Jump to a directory'}
+                      </option>
+                      {visibleRegions.map(({ path, visibleIds }) => (
+                        <option key={path} value={path}>
+                          {regionLabel(path)} ({visibleIds.length})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {selectedDetail !== null && (
+                    <div
+                      className="graph-legend"
+                      aria-label={zh ? '依赖方向' : 'Dependency direction'}
+                    >
+                      <span className="graph-legend-imports">
+                        {t.graph.imports}
+                      </span>
+                      <span className="graph-legend-references">
+                        {t.graph.importedBy}
+                      </span>
+                    </div>
+                  )}
+                  {selectedDetail !== null && (
+                    <button
+                      className="btn btn-secondary"
+                      type="button"
+                      aria-pressed={focusOnly}
+                      onClick={() => setFocusOnly(!focusOnly)}
+                    >
+                      {focusOnly
+                        ? zh
+                          ? '全部文件'
+                          : 'Show full map'
+                        : zh
+                          ? '聚焦直接依赖'
+                          : 'Focus direct dependencies'}
+                    </button>
+                  )}
+                </div>
               </div>
+              {graphData.cycles.length > 0 && (
+                <details
+                  className="graph-cycle-details"
+                  key={`${selectedFolderId}-${module?.id ?? 'all'}`}
+                >
+                  <summary>
+                    {t.graph.circularDependencies}
+                    <span>{graphData.cycles.length}</span>
+                  </summary>
+                  <ol>
+                    {graphData.cycles.map((cycle, index) => (
+                      <li key={index} className="cycle-path">
+                        {cycle.filePaths.join(' → ')}
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
               <div className="graph-canvas">
-                <ReactFlow
+                <ReactFlow<FileNode>
                   key={
                     focusOnly
                       ? `focus-${selectedFileId}`
@@ -495,18 +571,49 @@ export function Graph(): JSX.Element {
                   nodes={shownNodes}
                   edges={filteredEdges}
                   onNodesChange={onNodesChange}
+                  onInit={(instance) => {
+                    flow.current = instance;
+                  }}
                   selectNodesOnDrag={false}
                   colorMode="dark"
                   fitView
                   fitViewOptions={fitViewOptions}
-                  nodesDraggable={!focusOnly}
+                  nodesDraggable={!focusOnly && groupedLayout === null}
                   nodesConnectable={false}
                   elementsSelectable
-                  minZoom={0.1}
+                  minZoom={0.05}
                   maxZoom={2}
                 >
                   <DependencyCamera selectedId={selectedFileId} />
-                  <Background gap={24} size={1} color="#8099be56" />
+                  <Background
+                    bgColor="transparent"
+                    gap={28}
+                    size={1}
+                    color="#8099be56"
+                  />
+                  <ViewportPortal>
+                    {visibleRegions.map(({ path, x, y, width, height }) => (
+                      <div
+                        key={path}
+                        className="graph-directory-region"
+                        aria-hidden="true"
+                        style={{ left: x, top: y, width, height }}
+                      >
+                        <strong>{regionLabel(path).split('/').at(-1)}</strong>
+                        {path.includes('/') && (
+                          <span>{path.slice(0, path.lastIndexOf('/'))}/</span>
+                        )}
+                      </div>
+                    ))}
+                  </ViewportPortal>
+                  {visibleRegions.length > 0 && (
+                    <MiniMap
+                      pannable
+                      zoomable
+                      style={{ width: 120, height: 78 }}
+                      ariaLabel={zh ? '依赖图缩略图' : 'Dependency map minimap'}
+                    />
+                  )}
                   <Controls />
                 </ReactFlow>
               </div>

@@ -3,6 +3,15 @@
   --dependency-references: #89afc8;
   --dependency-seam: #3a4657;
   --dependency-ease: cubic-bezier(0.2, 0.7, 0.25, 1);
+  --dependency-stage-height: clamp(365px, 60vh, 720px);
+}
+
+.observatory-page .page-title {
+  font-size: clamp(30px, 4vw, 42px);
+}
+
+.observatory-page .page-subtitle {
+  margin-bottom: 16px;
 }
 
 .graph-tools {
@@ -21,7 +30,7 @@
   flex: none;
   border: 1px solid var(--dependency-seam);
   border-radius: 16px;
-  background: #181d26;
+  background: #191d25;
   overflow: hidden;
   overflow: clip;
 }
@@ -41,8 +50,77 @@
   min-height: 54px;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 8px 14px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--dependency-seam);
+  background: linear-gradient(115deg, #263343, #191d25 58%);
+}
+
+.graph-stage-heading h2 {
+  color: var(--cc-text);
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+
+.graph-scope-meta,
+.graph-stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.graph-scope-meta {
+  margin-top: 3px;
+  color: var(--cc-text-muted);
+  font: 11px var(--cc-mono);
+}
+
+.graph-scope-meta span + span {
+  border-inline-start: 1px solid #53677d;
+  padding-inline-start: 12px;
+}
+
+.graph-stage-actions .graph-region-picker {
+  min-width: 0;
+  max-width: min(100%, 15rem);
+  padding-block: 6px;
+  color: #cbe5ff;
+  font-size: 12px;
+}
+
+.graph-cycle-details {
+  background: #1a1d24;
+  border-bottom: 1px solid #4a4135;
+}
+
+.graph-cycle-details summary {
+  padding: 8px 16px;
+  color: #efc992;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.graph-cycle-details summary span {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 1px 6px;
+  border: 1px solid #795d3d;
+  border-radius: 5px;
+  font: 11px var(--cc-mono);
+}
+
+.graph-cycle-details ol {
+  max-height: 11rem;
+  overflow: auto;
+  margin: 0;
+  padding: 0 16px 8px 34px;
+}
+
+.graph-cycle-details .cycle-path {
+  color: #e3cbb0;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .graph-stage-toolbar .btn {
@@ -82,9 +160,69 @@
   position: relative;
   border: 0;
   border-radius: 0;
-  height: clamp(365px, 53vh, 660px);
+  height: var(--dependency-stage-height);
   background:
-    radial-gradient(ellipse at 44% 48%, #293a53 0%, transparent 69%), #101318;
+    radial-gradient(ellipse at 50% 12%, #27394f 0%, transparent 72%), #11151c;
+}
+
+.graph-canvas .react-flow__viewport-portal {
+  pointer-events: none;
+  z-index: -1;
+}
+
+.graph-directory-region {
+  position: absolute;
+  padding: 12px 28px;
+  border: 2px solid #5d7798;
+  border-top-color: #95bcdf;
+  border-radius: 23px;
+  background:
+    linear-gradient(90deg, #a8d8ff 54px, transparent 54px) 21px 0 / 100% 4px
+      no-repeat,
+    linear-gradient(145deg, #36547378, #192637b0 62%, #213146a6);
+  box-shadow:
+    0 9px 33px #0a172580,
+    inset 0 0 36px #8ac3ff10;
+}
+
+.graph-directory-region > strong,
+.graph-directory-region > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.graph-directory-region > strong {
+  color: #e2efff;
+  font: 600 42px/1.1 var(--cc-mono);
+}
+
+.graph-directory-region > span {
+  color: #a8c4e2;
+  font: 22px/1.2 var(--cc-mono);
+}
+
+.graph-canvas .react-flow__minimap {
+  --xy-minimap-background-color: #151b24;
+  --xy-minimap-node-background-color: #81a9cc;
+  --xy-minimap-mask-background-color: #10141bbe;
+  --xy-minimap-mask-stroke-color: #a8d8ffab;
+  --xy-minimap-mask-stroke-width: 2;
+  width: 120px;
+  height: 78px;
+  overflow: hidden;
+  border: 1px solid #53677d;
+  border-radius: 8px;
+}
+
+.graph-canvas .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid #53677d;
+  border-radius: 8px;
+  --xy-controls-button-background-color: #232d3b;
+  --xy-controls-button-background-color-hover: #354960;
+  --xy-controls-button-color: #d5eaff;
 }
 
 .dependency-file {
@@ -97,7 +235,7 @@
   padding: 8px 11px;
   border: 1px solid #53667e;
   border-radius: 9px;
-  background: #1e2733;
+  background: linear-gradient(145deg, #27384b, #1e2733 68%);
   color: var(--cc-text);
   transition:
     background 140ms var(--dependency-ease),
@@ -153,7 +291,7 @@
 }
 
 .graph-observatory .graph-inspector {
-  max-height: calc(clamp(365px, 53vh, 660px) + 54px);
+  max-height: calc(var(--dependency-stage-height) + 96px);
   border: 0;
   border-left: 1px solid var(--dependency-seam);
   border-radius: 0;
@@ -276,8 +414,12 @@
     0 0 24px #6ab8ff35;
 }
 
-@media (max-width: 860px) {
-  .graph-observatory.has-inspector {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 480px) {
+  .graph-stage-actions {
+    width: 100%;
+  }
+
+  .graph-canvas .react-flow__minimap {
+    display: none;
   }
 }
