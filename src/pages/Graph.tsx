@@ -16,6 +16,12 @@ import {
   DependencyFileNode,
   type FileNode,
 } from '@/components/DependencyFileNode';
+import { ArchitectureOverview } from '@/components/ArchitectureOverview';
+import {
+  architectureRoles,
+  type ArchitectureModule,
+  type ArchitectureRole,
+} from '@/lib/architectureModel';
 import { DependencyCamera } from '@/components/DependencyCamera';
 import { placeDependencyNodes } from '@/lib/dependencyLayout';
 import { tauriClient } from '@/lib/tauriClient';
@@ -72,11 +78,46 @@ export function Graph(): JSX.Element {
     selectedFolderId,
     tauriClient.getDependencyGraph,
   );
-  const graphData = resource?.status === 'ready' ? resource.data : null;
+  const workspaceGraph = resource?.status === 'ready' ? resource.data : null;
+  const [mode, setMode] = useState<'files' | 'modules'>('files');
+  const [architectureFocus, setArchitectureFocus] =
+    useState<ArchitectureRole | null>(null);
+  const [module, setModule] = useState<ArchitectureModule | null>(null);
+  const graphData = useMemo(() => {
+    if (workspaceGraph === null || module === null) return workspaceGraph;
+    const nodes = module.files.slice(0, 500);
+    const ids = new Set(nodes.map((file) => file.fileId));
+    const edges = workspaceGraph.edges.filter(
+      (edge) => ids.has(edge.sourceFileId) && ids.has(edge.targetFileId),
+    );
+    return {
+      nodes,
+      edges,
+      cycles: workspaceGraph.cycles.filter((cycle) =>
+        cycle.fileIds.every((id) => ids.has(id)),
+      ),
+      totalFiles: module.files.length,
+      totalImports: edges.length,
+      totalGraphNodes: module.files.length,
+      truncated: module.files.length > nodes.length,
+    };
+  }, [workspaceGraph, module]);
   const loading = resource?.status === 'loading';
   const error = resource?.status === 'error' ? resource.message : null;
   const [filter, setFilter] = useState('');
   const [folderFilter, setFolderFilter] = useState('');
+
+  useEffect(() => {
+    setModule(null);
+    setArchitectureFocus(null);
+  }, [selectedFolderId]);
+
+  const openModule = (selected: ArchitectureModule): void => {
+    setModule(selected);
+    setFilter('');
+    setFolderFilter('');
+    setMode('files');
+  };
 
   const [focusOnly, setFocusOnly] = useState(false);
   const [emphasizedId, setEmphasizedId] = useState<string | null>(null);
@@ -273,7 +314,7 @@ export function Graph(): JSX.Element {
           ))}
         </select>
 
-        {selectedFolderId !== null && (
+        {selectedFolderId !== null && mode === 'files' && (
           <>
             <input
               className="input"
@@ -289,6 +330,31 @@ export function Graph(): JSX.Element {
             />
           </>
         )}
+        {selectedFolderId !== null && (
+          <div
+            className="graph-view-switch"
+            role="group"
+            aria-label={zh ? '依赖图视图' : 'Dependency graph view'}
+          >
+            <button
+              type="button"
+              aria-pressed={mode === 'files'}
+              onClick={() => setMode('files')}
+            >
+              {zh ? '文件' : 'Files'}
+            </button>
+            <button
+              type="button"
+              aria-pressed={mode === 'modules'}
+              onClick={() => {
+                setModule(null);
+                setMode('modules');
+              }}
+            >
+              {zh ? '模块' : 'Modules'}
+            </button>
+          </div>
+        )}
       </div>
 
       {error !== null && (
@@ -299,8 +365,51 @@ export function Graph(): JSX.Element {
 
       {loading && <LoadingState label={t.graph.building} />}
 
-      {graphData !== null && !loading && (
+      {mode === 'modules' &&
+        workspaceGraph !== null &&
+        selectedFolderId !== null && (
+          <ArchitectureOverview
+            key={selectedFolderId}
+            graph={workspaceGraph}
+            workspaceId={selectedFolderId}
+            selected={architectureFocus}
+            onSelect={setArchitectureFocus}
+            onDrill={openModule}
+          />
+        )}
+
+      {mode === 'files' && graphData !== null && !loading && (
         <>
+          {module !== null && (
+            <div className="graph-module-breadcrumb">
+              <button
+                className="btn btn-secondary"
+                type="button"
+                onClick={() => {
+                  setModule(null);
+                  setMode('modules');
+                }}
+              >
+                {zh ? '← 模块概览' : '← Module overview'}
+              </button>
+              <strong>
+                {zh
+                  ? architectureRoles[module.id].zh
+                  : architectureRoles[module.id].label}
+              </strong>
+              <span>
+                {module.files.length}{' '}
+                {zh ? '个文件' : module.files.length === 1 ? 'file' : 'files'}
+              </span>
+              <button
+                className="btn btn-secondary"
+                type="button"
+                onClick={() => setModule(null)}
+              >
+                {zh ? '显示所有文件' : 'Show all files'}
+              </button>
+            </div>
+          )}
           <div className="graph-summary">
             <span>
               {graphData.totalFiles} {t.graph.filesIndexed}
@@ -380,7 +489,7 @@ export function Graph(): JSX.Element {
                   key={
                     focusOnly
                       ? `focus-${selectedFileId}`
-                      : `workspace-${selectedFolderId}`
+                      : `workspace-${selectedFolderId}-${module?.id ?? 'all'}`
                   }
                   nodeTypes={nodeTypes}
                   nodes={shownNodes}
