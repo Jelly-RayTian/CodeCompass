@@ -15,7 +15,7 @@ use crate::error::AppError;
 use crate::models::{AddFolderResult, FileEntry, IndexedFolder, ScanRun, ScanStatus};
 use crate::platform::normalize_existing_path;
 use crate::scanner::run_scan;
-use crate::tasks::ScanManager;
+use crate::tasks::{AnalysisManager, ScanManager};
 
 /// Core logic for listing indexed folders, separated from the Tauri
 /// `State` wrapper so it can be unit-tested with a plain `&Database`.
@@ -107,10 +107,8 @@ pub fn start_scan(
         return Err(AppError::FolderNotFound(format!("indexed folder {}", id)));
     }
 
-    if let Some(latest) = latest_scan_run(&db, id)? {
-        if latest.status == "running" || latest.status == "queued" {
-            return Err(AppError::ScanAlreadyRunning(id));
-        }
+    if app.state::<AnalysisManager>().is_running(id) {
+        return Err(AppError::AnalysisAlreadyRunning(id));
     }
 
     let run = create_scan_run(&db, id)?;

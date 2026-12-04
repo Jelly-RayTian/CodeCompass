@@ -29,8 +29,60 @@ describe('App', () => {
     render(<App />);
     expect(await screen.findByText('CodeCompass')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /find your way/i }),
+      screen.getByRole('heading', { name: /repository workspace/i }),
     ).toBeInTheDocument();
+  });
+
+  it('imports a public GitHub repository, analyzes it, and opens its graph', async () => {
+    const calls: unknown[] = [];
+    const folder = {
+      id: 3,
+      name: 'example',
+      path: '/example',
+      lastSuccessfulScanAt: null,
+    };
+    mockTauriCommand('prepare_repository', (args) => {
+      calls.push(args?.source);
+      return folder;
+    });
+    mockTauriCommand('scan_and_analyze_workspace', (args) => {
+      calls.push(args?.workspaceId);
+    });
+    mockTauriCommand('list_indexed_folders_command', () => [folder]);
+    mockTauriCommand('get_dependency_graph', () => {
+      throw new Error('Graph fixture loaded');
+    });
+
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(
+      screen.getByLabelText('Public GitHub repository'),
+      'example/atlas',
+    );
+    await user.click(
+      screen.getByRole('button', { name: /import and analyze/i }),
+    );
+    expect(await screen.findByText('Graph fixture loaded')).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toHaveValue('3');
+    expect(calls).toEqual([{ kind: 'github', address: 'example/atlas' }, 3]);
+  });
+
+  it('keeps the GitHub address available after a download error', async () => {
+    mockTauriCommand('prepare_repository', () => {
+      throw new Error('GitHub did not return a public source archive.');
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    const address = screen.getByLabelText('Public GitHub repository');
+    await user.type(address, 'example/private');
+    await user.click(
+      screen.getByRole('button', { name: /import and analyze/i }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'GitHub did not return',
+    );
+    expect(address).toBeEnabled();
+    expect(address).toHaveValue('example/private');
   });
 
   it('shows the home page with application version on initial load', async () => {

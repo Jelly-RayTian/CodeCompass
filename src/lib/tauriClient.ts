@@ -1,5 +1,7 @@
 import { invoke, type InvokeArgs } from '@tauri-apps/api/core';
 
+import type { RepositorySource } from './repositorySource';
+
 import type {
   AddFolderResult,
   AnalysisDiagnostic,
@@ -44,6 +46,14 @@ export const tauriClient = {
 
   getDatabaseStatus(): Promise<DatabaseStatus> {
     return call<DatabaseStatus>('get_database_status');
+  },
+
+  prepareRepository(source: RepositorySource): Promise<IndexedFolder> {
+    return call<IndexedFolder>('prepare_repository', { source });
+  },
+
+  scanAndAnalyzeWorkspace(workspaceId: number): Promise<void> {
+    return call<void>('scan_and_analyze_workspace', { workspaceId });
   },
 
   pickFolder(): Promise<string | null> {

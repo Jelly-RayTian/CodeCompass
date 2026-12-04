@@ -49,6 +49,9 @@ pub enum AppError {
     #[error("Scan run not found: {0}")]
     ScanRunNotFound(i64),
 
+    #[error("Repository import failed: {0}")]
+    RepositoryImport(String),
+
     #[error("Invalid input: {0}")]
     InvalidInput(String),
 
@@ -79,6 +82,7 @@ impl AppError {
             Self::ScanCancelled => "scan_cancelled",
             Self::ScanAlreadyRunning(_) => "scan_already_running",
             Self::ScanRunNotFound(_) => "scan_run_not_found",
+            Self::RepositoryImport(_) => "repository_import",
             Self::InvalidInput(_) => "invalid_input",
             Self::PathTraversal(_) => "path_traversal",
             Self::AnalysisAlreadyRunning(_) => "analysis_already_running",
@@ -129,6 +133,7 @@ impl AppError {
                 "Scan run {id} was not found. It may have been cleaned up. \
                  Start a new scan to refresh the index."
             ),
+            Self::RepositoryImport(msg) => msg.clone(),
             Self::InvalidInput(msg) => {
                 format!("Invalid input: {msg}.\n\nPlease check the value and try again.")
             }

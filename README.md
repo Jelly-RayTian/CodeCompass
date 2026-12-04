@@ -13,7 +13,15 @@
 
 **Status: v1.0.2 Stable** — release-hardened Windows distribution.
 
-CodeCompass analyzes TypeScript and JavaScript projects to help you navigate, understand, and assess codebases — entirely offline. No cloud uploads, no AI training on your source code, no network requests after installation.
+CodeCompass analyzes TypeScript and JavaScript projects to help you navigate, understand, and assess codebases — entirely offline. Repository analysis runs locally. Importing a public GitHub repository downloads its source; CodeCompass does not upload your workspace.
+
+## Open a repository
+
+Choose a local folder, open the bundled sample, or enter a public GitHub
+repository as `owner/repository` or a GitHub HTTPS URL. CodeCompass downloads
+and retains an immutable local snapshot of the supported source and metadata
+for a GitHub import. The source is scanned and analyzed on the Mac, then the
+dependency graph opens. Repeat imports reuse an identical snapshot.
 
 ## Why I Built CodeCompass
 
@@ -150,7 +158,7 @@ results.
 
 - **100% local** — your source code never leaves your machine
 - **No telemetry** — zero analytics, zero usage tracking
-- **No network requests at runtime** — verified by static audit
+- **Local workflow works offline** — explicitly importing from GitHub makes an HTTPS download; scan and analysis run locally.
 - **No secrets logging** — source contents, API keys, and tokens are never logged
 - **Read-only analysis** — CodeCompass never executes, modifies, or deletes your code
 

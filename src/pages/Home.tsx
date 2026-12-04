@@ -1,15 +1,25 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { tauriClient } from '@/lib/tauriClient';
 import { useAsyncData } from '@/lib/useAsyncData';
 import { withWorkspace } from '@/lib/workspaceRoute';
+import { repositoryError, type RepositorySource } from '@/lib/repositorySource';
 import { ErrorState } from '@/components/ErrorState';
 import { LoadingState } from '@/components/LoadingState';
 import { useT } from '@/i18n/useT';
 
+type Phase = 'idle' | 'choosing' | 'preparing' | 'downloading' | 'analyzing';
+
 export function Home(): JSX.Element {
   const { t, lang } = useT();
   const zh = lang === 'zh';
+  const navigate = useNavigate();
+  const [address, setAddress] = useState('');
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const active = useRef(true);
+  const busy = useRef(false);
   const [state, reload] = useAsyncData(async () => {
     const [info, folders] = await Promise.all([
       tauriClient.getApplicationInfo(),
@@ -18,6 +28,62 @@ export function Home(): JSX.Element {
     return { info, folders };
   });
 
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+
+  const openRepository = async (
+    kind: RepositorySource['kind'],
+    url = '',
+  ): Promise<void> => {
+    if (busy.current) return;
+    busy.current = true;
+    setError(null);
+    try {
+      let source: RepositorySource;
+      if (kind === 'local') {
+        setPhase('choosing');
+        const path = await tauriClient.pickFolder();
+        if (path === null || !active.current) return;
+        source = { kind, path };
+      } else {
+        source = kind === 'github' ? { kind, address: url } : { kind };
+      }
+      setPhase(kind === 'github' ? 'downloading' : 'preparing');
+      const repository = await tauriClient.prepareRepository(source);
+      if (active.current) setPhase('analyzing');
+      await tauriClient.scanAndAnalyzeWorkspace(repository.id);
+      if (active.current) navigate(withWorkspace('/graph', repository.id));
+    } catch (failure) {
+      if (active.current) {
+        setError(repositoryError(failure));
+        reload();
+      }
+    } finally {
+      busy.current = false;
+      if (active.current) setPhase('idle');
+    }
+  };
+
+  const submitGitHub = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    if (address.trim()) void openRepository('github', address.trim());
+  };
+
+  const phaseText = {
+    idle: '',
+    choosing: zh ? '正在选择本地文件夹…' : 'Waiting for a local folder…',
+    preparing: zh ? '正在准备仓库…' : 'Preparing workspace…',
+    downloading: zh
+      ? '正在下载 GitHub 源码…'
+      : 'Downloading source from GitHub…',
+    analyzing: zh
+      ? '正在本机扫描和分析…'
+      : 'Scanning and analyzing on this Mac…',
+  }[phase];
   const folders = state.status === 'ready' ? state.data.folders : [];
   const recent = [...folders]
     .sort(
@@ -26,48 +92,102 @@ export function Home(): JSX.Element {
         (a.lastSuccessfulScanAt ?? a.addedAt),
     )
     .slice(0, 5);
+  const working = phase !== 'idle';
 
   return (
-    <div className="home-page">
-      <section className="compass-stage" aria-labelledby="home-heading">
-        <div className="compass-art" aria-hidden="true">
-          <div className="compass-orbit" />
-          <div className="compass-ring" />
-          <i className="compass-coordinate compass-north">N</i>
-          <i className="compass-coordinate compass-east">E</i>
-          <i className="compass-coordinate compass-south">S</i>
-          <i className="compass-coordinate compass-west">W</i>
-          <span className="compass-needle" />
-          <span className="compass-star star-one" />
-          <span className="compass-star star-two" />
-          <span className="compass-star star-three" />
-        </div>
-        <div className="compass-copy">
-          <h1 id="home-heading">
-            {zh ? '看清代码库。' : 'Find your way'}
-            {!zh && (
-              <>
-                <br />
-                <em>through code.</em>
-              </>
-            )}
-          </h1>
+    <div className="repository-home">
+      <header className="repository-title">
+        <div>
+          <h1>{zh ? '仓库工作台' : 'Repository workspace'}</h1>
           <p>
             {zh
-              ? '在本机索引仓库，追踪依赖，找到值得先读的源码。'
-              : 'Index a local repository, trace its dependencies, and find the source files worth reading first.'}
+              ? '打开仓库，追踪依赖并阅读源码。'
+              : 'Open a codebase, trace its dependencies, and explore the source.'}
           </p>
-          <Link className="btn btn-primary compass-action" to="/workspaces">
-            {t.home.openWorkspaces} <span aria-hidden="true">↗</span>
-          </Link>
+        </div>
+      </header>
+      <section
+        className="repository-console"
+        data-phase={phase}
+        aria-label={zh ? '打开仓库' : 'Open a repository'}
+      >
+        <div className="repository-dial" aria-hidden="true">
+          <div className="repository-dial-ticks" />
+          <div className="repository-dial-axis" />
+          <span className="repository-dial-needle" />
+          <span className="repository-dial-center" />
+        </div>
+        <div className="repository-console-body">
+          <h2>{zh ? '打开仓库' : 'Open a repository'}</h2>
+          <form
+            onSubmit={submitGitHub}
+            className="repository-form"
+            aria-busy={working}
+          >
+            <label htmlFor="github-repository">
+              {zh ? '公开 GitHub 仓库' : 'Public GitHub repository'}
+            </label>
+            <div className="repository-input-row">
+              <input
+                id="github-repository"
+                className="input"
+                placeholder="owner/repository"
+                value={address}
+                onChange={(event) => setAddress(event.target.value)}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                disabled={working}
+                required
+              />
+              <button
+                className="btn btn-primary"
+                type="submit"
+                disabled={working || address.trim() === ''}
+              >
+                {zh ? '导入并分析' : 'Import and analyze'}{' '}
+                <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          </form>
+          <div className="repository-alternatives">
+            <button
+              className="btn btn-secondary"
+              type="button"
+              disabled={working}
+              onClick={() => void openRepository('local')}
+            >
+              {zh ? '打开本地文件夹' : 'Open local folder'}
+            </button>
+            <button
+              className="btn btn-secondary"
+              type="button"
+              disabled={working}
+              onClick={() => void openRepository('example')}
+            >
+              {zh ? '体验示例' : 'Try sample repository'}
+            </button>
+          </div>
+          {working && (
+            <p className="repository-operation" role="status">
+              {phaseText}
+            </p>
+          )}
+          {error !== null && (
+            <p className="repository-error" role="alert">
+              {error}
+            </p>
+          )}
         </div>
       </section>
+
       <section className="recent-workspaces" aria-labelledby="recent-heading">
         <div className="recent-heading">
-          <h2 id="recent-heading">{zh ? '工作区' : 'Workspaces'}</h2>
-          {state.status === 'ready' && (
-            <span className="workspace-count">{folders.length}</span>
-          )}
+          <h2 id="recent-heading">{zh ? '最近仓库' : 'Recent repositories'}</h2>
+          <Link to="/workspaces">
+            {zh ? '管理工作区' : 'Manage workspaces'}{' '}
+            <span aria-hidden="true">↗</span>
+          </Link>
         </div>
         {state.status === 'loading' && (
           <LoadingState label={t.general.loading} />
@@ -80,7 +200,11 @@ export function Home(): JSX.Element {
           />
         )}
         {state.status === 'ready' && recent.length === 0 && (
-          <p className="recent-empty">{t.home.scanFirst}</p>
+          <p className="recent-empty">
+            {zh
+              ? '打开的仓库会出现在这里。'
+              : 'Repositories you open will appear here.'}
+          </p>
         )}
         {recent.length > 0 && (
           <ul className="workspace-list">
@@ -108,10 +232,7 @@ export function Home(): JSX.Element {
         )}
       </section>
       {state.status === 'ready' && (
-        <footer className="home-footer">
-          <span>{zh ? '桌面工作台' : 'Desktop workspace'}</span>
-          <span>{state.data.info.version}</span>
-        </footer>
+        <footer className="home-footer">{state.data.info.version}</footer>
       )}
     </div>
   );

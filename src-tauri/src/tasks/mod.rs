@@ -1,6 +1,8 @@
-use std::collections::HashMap;
+use std::collections::{hash_map::Entry, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+
+use crate::error::AppError;
 
 /// Manages cancellation tokens for in-progress scans.
 #[derive(Default)]
@@ -74,17 +76,19 @@ impl AnalysisManager {
         }
     }
 
-    pub fn register(&self, workspace_id: i64) -> Arc<AtomicBool> {
-        let token = Arc::new(AtomicBool::new(false));
-        match self.tokens.lock() {
-            Ok(mut tokens) => {
-                tokens.insert(workspace_id, token.clone());
-            }
-            Err(e) => {
-                log::error!("analysis manager lock poisoned during register: {e}");
+    pub fn try_register(&self, workspace_id: i64) -> Result<Arc<AtomicBool>, AppError> {
+        let mut tokens = self
+            .tokens
+            .lock()
+            .map_err(|error| AppError::DatabaseLock(error.to_string()))?;
+        match tokens.entry(workspace_id) {
+            Entry::Occupied(_) => Err(AppError::AnalysisAlreadyRunning(workspace_id)),
+            Entry::Vacant(entry) => {
+                let token = Arc::new(AtomicBool::new(false));
+                entry.insert(token.clone());
+                Ok(token)
             }
         }
-        token
     }
 
     pub fn cancel(&self, workspace_id: i64) -> bool {

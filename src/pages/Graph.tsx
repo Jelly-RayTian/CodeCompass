@@ -16,6 +16,7 @@ import {
   DependencyFileNode,
   type FileNode,
 } from '@/components/DependencyFileNode';
+import { DependencyCamera } from '@/components/DependencyCamera';
 import { placeDependencyNodes } from '@/lib/dependencyLayout';
 import { tauriClient } from '@/lib/tauriClient';
 import { useWorkspaceRoute } from '@/lib/workspaceRoute';
@@ -53,8 +54,8 @@ function toFlowEdges(edges: GraphEdge[]): Edge[] {
     source: String(edge.sourceFileId),
     target: String(edge.targetFileId),
     type: 'smoothstep',
-    markerEnd: { ...arrow, color: '#708077' },
-    style: { stroke: '#708077', strokeWidth: 1.2 },
+    markerEnd: { ...arrow, color: '#6c7f97' },
+    style: { stroke: '#6c7f97', strokeWidth: 1.2 },
   }));
 }
 
@@ -165,10 +166,10 @@ export function Graph(): JSX.Element {
         const imports = edge.source === selectedFileId;
         const referencedBy = edge.target === selectedFileId;
         const color = imports
-          ? '#f0cc91'
+          ? '#a8d8ff'
           : referencedBy
-            ? '#92bcb4'
-            : '#687970';
+            ? '#89afc8'
+            : '#657589';
         return {
           ...edge,
           animated: imports || referencedBy,
@@ -395,7 +396,8 @@ export function Graph(): JSX.Element {
                   minZoom={0.1}
                   maxZoom={2}
                 >
-                  <Background gap={24} size={1} color="#70857755" />
+                  <DependencyCamera selectedId={selectedFileId} />
+                  <Background gap={24} size={1} color="#8099be56" />
                   <Controls />
                 </ReactFlow>
               </div>

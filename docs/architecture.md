@@ -36,7 +36,7 @@
 | `components/` | Reusable UI: LoadingState, EmptyState, ErrorState, CodeViewer                              |
 | `lib/`        | `tauriClient` (typed invoke wrapper), `useAsyncData` hook, `monacoConfig` (offline Monaco) |
 | `types/`      | Shared TypeScript interfaces mirroring Rust models                                         |
-| `styles/`     | Global CSS (system fonts, no remote resources)                                             |
+| `styles/`     | Global CSS and bundled Geist fonts                                                         |
 | `test/`       | Vitest setup, Tauri mock, test files                                                       |
 
 **Key rule:** Frontend components never touch the filesystem or database
@@ -267,3 +267,26 @@ linked canvas and evidence interactions, and short motion for inspector
 entry and relation highlighting. A narrow window stacks the inspector
 after the canvas. Reduced-motion preferences disable the nonessential
 transition and line movement.
+
+## Opening a repository
+
+The workspace accepts a native folder, the bundled example, or a public GitHub
+repository. The typed `prepare_repository` command produces one registered
+workspace for all three inputs. For GitHub, the URL is derived from a validated
+`owner/repository` value and downloads a public default-branch archive over
+HTTPS from GitHub. The downloader invokes the system HTTPS client with fixed
+arguments and never runs code from the repository.
+
+The archive reader accepts regular supported source files and JSON project
+metadata. It rejects unsafe paths, skips links, and caps the download, expanded
+size, per-file size and entry count. The import writes privately to a staging
+directory before publishing an immutable, content-addressed snapshot under app
+data. Identical snapshots reuse an existing workspace. New revisions are
+indexed separately so previous source and evidence stay consistent.
+
+The `scan_and_analyze_workspace` command runs the existing scanner to
+completion and sends its workspace into the OXC analysis pipeline. The UI
+opens Graph after that command resolves. SQLite stores the existing scan and
+analysis records; it needs no migration for these sources. Graph's camera
+reads the selected file from the same store as the graph and refits when
+docking the inspector changes the viewport width.
