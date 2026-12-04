@@ -1,6 +1,7 @@
 import { NavLink, useSearchParams } from 'react-router-dom';
 
 import { withWorkspace, workspaceIdFrom } from '@/lib/workspaceRoute';
+import { webWorkspace } from '@/lib/runtime';
 import { useT } from '@/i18n/useT';
 
 interface NavItem {
@@ -25,9 +26,13 @@ export function Nav(): JSX.Element {
     { to: '/settings', label: t.nav.settings, icon: '\u2699' },
   ];
 
+  const shown = webWorkspace
+    ? navItems.filter((item) => ['/', '/graph', '/insights'].includes(item.to))
+    : navItems;
+
   return (
     <nav className="app-nav" aria-label="Main navigation">
-      {navItems.map((item) => (
+      {shown.map((item) => (
         <NavLink
           key={item.to}
           to={withWorkspace(item.to, workspaceId)}

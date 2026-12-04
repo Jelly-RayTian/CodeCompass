@@ -1,4 +1,4 @@
-import { invoke, type InvokeArgs } from '@tauri-apps/api/core';
+import { invoke } from '@tauri-apps/api/core';
 
 import type { RepositorySource } from './repositorySource';
 
@@ -35,7 +35,14 @@ import type {
  *  - every command name and return type is declared in one place;
  *  - tests can mock a single module instead of patching globally.
  */
-async function call<T>(command: string, args?: InvokeArgs): Promise<T> {
+async function call<T>(
+  command: string,
+  args?: Record<string, unknown>,
+): Promise<T> {
+  if (import.meta.env.MODE === 'pages') {
+    const { invokeWeb } = await import('./webRepository');
+    return (await invokeWeb(command, args)) as T;
+  }
   return invoke<T>(command, args);
 }
 
