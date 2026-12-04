@@ -59,3 +59,22 @@ targets Lighthouse Performance ≥ 90, LCP ≤ 2.5 s and CLS ≤ 0.1. Verify the
 entry screen, graph fit, camera focus, evidence, navigation, and source at
 desktop and narrow sizes. Compare motion with the system preference off and on,
 and verify local and public GitHub import through the native commands.
+
+## Architecture overview
+
+The graph offers Files and Modules views. Modules starts in a rotatable WebGL
+overview with five possible architecture roles: Interface, Services, Data,
+Tests and Shared. The lanes have distinct colors. A module's stack height and
+label reflect the number of files. The side panel gives incoming, outgoing and
+internal import counts and shows the matched path rules. Aggregated direction is
+always importer to dependency. The modules are heuristic labels derived from
+indexed file paths and names.
+
+Selecting a module lights up its relevant edges. Directional pulses follow
+only those real cross-module links. An accessible module list provides the
+same focus and drill-down controls. Open files switches to the existing 2D file
+graph, scoped to the module. Return to Modules restores the focus. A flat
+overview is available when WebGL is unavailable and can be selected manually.
+On narrow screens the inspector stacks below the stage. Reduced motion keeps
+static arrows and suppresses the edge pulses. Three.js and the WebGL scene
+load only when requested, and the renderer pauses when out of view.

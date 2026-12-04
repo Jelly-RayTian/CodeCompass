@@ -1,0 +1,441 @@
+.graph-view-switch,
+.architecture-projection {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid #3a4860;
+  border-radius: 10px;
+  background: #171d29;
+}
+
+.graph-tools .graph-view-switch {
+  margin-left: auto;
+  margin-bottom: 8px;
+}
+
+.graph-view-switch button,
+.architecture-projection button {
+  min-height: 30px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #aebcd0;
+}
+
+.graph-view-switch button[aria-pressed='true'],
+.architecture-projection button[aria-pressed='true'] {
+  background: #2c4058;
+  color: #d3ecff;
+  box-shadow: inset 0 0 0 1px #89b7e150;
+}
+
+.architecture-projection button:disabled {
+  opacity: 0.35;
+}
+
+.architecture-overview {
+  padding-bottom: 8px;
+}
+
+.architecture-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 29%);
+  border: 1px solid #37465e;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #141a26;
+  box-shadow: 0 24px 74px #05091266;
+}
+
+.architecture-stage {
+  min-width: 0;
+  background: radial-gradient(
+    ellipse at 52% 47%,
+    #20436a 0,
+    #101c32 43%,
+    #0c1322 75%
+  );
+}
+
+.architecture-stage-header,
+.architecture-stage-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 9px 14px;
+  padding: 14px 18px;
+  background: #141c2be6;
+  border-bottom: 1px solid #34435a;
+}
+
+.architecture-stage-header h2 {
+  font-size: clamp(17px, 2vw, 22px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+.architecture-stage-header p,
+.architecture-method {
+  margin-top: 3px;
+  color: #aabbd1;
+  font-size: 12px;
+}
+
+.architecture-stage-body {
+  min-height: 485px;
+}
+
+.architecture-stage-footer {
+  justify-content: flex-start;
+  border-top: 1px solid #34435a;
+  border-bottom: 0;
+  font: 11px var(--cc-mono);
+  color: #bed0e9;
+}
+
+.architecture-stage-footer span:not(:first-child)::before {
+  content: '·';
+  margin-right: 12px;
+  color: #7087a3;
+}
+
+.architecture-stage-footer .architecture-drag-note {
+  margin-left: auto;
+}
+
+.architecture-scene {
+  position: relative;
+  min-height: 485px;
+  height: clamp(485px, 57vh, 760px);
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.architecture-scene canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.architecture-scene canvas:active {
+  cursor: grabbing;
+}
+
+.architecture-pin {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  min-width: 93px;
+  max-width: 145px;
+  padding: 6px 10px;
+  display: grid;
+  gap: 2px;
+  border: 1px solid;
+  border-radius: 7px;
+  background: #0d1829ef;
+  text-align: left;
+  box-shadow: 0 5px 18px #080e19a0;
+}
+
+.architecture-pin[aria-pressed='true'] {
+  color: #f3faff;
+  background: #233957;
+  box-shadow: 0 0 23px #80b7fa65;
+}
+
+.architecture-pin strong {
+  text-transform: none;
+  font-size: 12px;
+}
+
+.architecture-pin span {
+  font: 10px var(--cc-mono);
+  color: #b1c3d9;
+}
+
+.architecture-camera {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #405470;
+  border-radius: 9px;
+  background: #101a2bea;
+}
+
+.architecture-camera button {
+  padding: 6px 9px;
+  border-radius: 6px;
+  color: #c2d9f5;
+  font-size: 12px;
+}
+
+.architecture-camera button:hover,
+.architecture-picker button:hover {
+  background: #273952;
+}
+
+.architecture-inspector {
+  padding: 16px;
+  background: linear-gradient(180deg, #1b2434, #161e2c);
+  border-left: 1px solid #3a4860;
+  min-width: 0;
+  max-height: 870px;
+  overflow: auto;
+}
+
+.architecture-picker {
+  display: grid;
+  gap: 4px;
+}
+
+.architecture-picker button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+  padding: 8px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+
+.architecture-picker button[aria-pressed='true'] {
+  border-color: var(--role-tone);
+  background: #25344a;
+}
+
+.architecture-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 8px;
+  background: var(--role-tone);
+}
+
+.architecture-picker-count {
+  margin-left: auto;
+  font: 11px var(--cc-mono);
+  color: #b9c9df;
+}
+
+.architecture-inspector-intro,
+.architecture-module-detail {
+  margin-top: 13px;
+  padding-top: 14px;
+  border-top: 1px solid #3a4659;
+}
+
+.architecture-inspector h3 {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+}
+
+.architecture-inspector p {
+  color: #b6c6dd;
+  font-size: 12px;
+}
+
+.architecture-inspector-intro .architecture-method {
+  margin-top: 12px;
+}
+
+.architecture-detail-heading,
+.architecture-counts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.architecture-detail-heading h3 {
+  color: var(--role-tone);
+}
+
+.architecture-detail-heading button {
+  border-radius: 5px;
+  padding: 1px 7px;
+  font-size: 18px;
+}
+
+.architecture-counts {
+  align-items: flex-start;
+  margin: 12px 0;
+  padding: 9px 0;
+  border-block: 1px solid #3a4659;
+}
+
+.architecture-counts span {
+  display: grid;
+  font: 10px var(--cc-mono);
+  color: #b5c8e0;
+}
+
+.architecture-counts b {
+  font-size: 17px;
+  color: #e4efff;
+}
+
+.architecture-open-files {
+  width: 100%;
+}
+
+.architecture-inspector h4 {
+  margin: 13px 0 4px;
+  color: #cfddf0;
+  font-size: 12px;
+}
+
+.architecture-evidence,
+.architecture-evidence ul,
+.architecture-flat-paths {
+  list-style: none;
+}
+
+.architecture-evidence > li {
+  border-bottom: 1px solid #344254;
+  padding: 5px 0;
+}
+
+.architecture-evidence summary,
+.architecture-evidence-rule,
+.architecture-flat-paths li {
+  display: flex;
+  gap: 6px 9px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+
+.architecture-evidence summary {
+  color: #cbe4ff;
+  cursor: pointer;
+}
+
+.architecture-evidence ul {
+  margin-top: 5px;
+}
+
+.architecture-evidence code,
+.architecture-evidence-rule span {
+  font: 10px var(--cc-mono);
+  color: #b2c5df;
+  overflow-wrap: anywhere;
+}
+
+.architecture-coverage {
+  margin-top: 12px;
+}
+
+.architecture-flat {
+  padding: 25px;
+}
+
+.architecture-flat-roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 9px;
+}
+
+.architecture-flat-roles button {
+  display: grid;
+  gap: 4px;
+  padding: 13px;
+  border: 1px solid #3a4a64;
+  border-left: 3px solid var(--role-tone);
+  border-radius: 8px;
+  background: #172438;
+  text-align: left;
+}
+
+.architecture-flat-roles button[aria-pressed='true'] {
+  background: #263a56;
+}
+
+.architecture-flat-paths {
+  margin-top: 22px;
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+}
+
+.architecture-flat-paths li {
+  padding: 7px 8px;
+  background: #142035;
+  border-radius: 6px;
+  color: #bacce6;
+}
+
+.architecture-flat-paths li.focused {
+  background: #263c58;
+  color: #e2f0ff;
+}
+
+.architecture-mode-note {
+  margin-bottom: 13px;
+  color: #b7cae6;
+  font-size: 12px;
+}
+
+.graph-module-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  color: #c6d8ec;
+}
+
+.graph-module-breadcrumb strong {
+  color: var(--cc-text);
+}
+
+@media (max-width: 820px) {
+  .architecture-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .architecture-inspector {
+    border-left: 0;
+    border-top: 1px solid #3a4860;
+    max-height: none;
+  }
+
+  .architecture-stage-footer .architecture-drag-note {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .graph-tools .graph-view-switch {
+    margin-left: 0;
+  }
+
+  .architecture-stage-body,
+  .architecture-scene {
+    min-height: 365px;
+    height: 390px;
+  }
+
+  .architecture-flat {
+    padding: 13px;
+    max-height: 390px;
+    overflow: auto;
+  }
+
+  .architecture-pin {
+    min-width: 72px;
+    padding: 4px 6px;
+  }
+}

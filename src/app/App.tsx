@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { HashRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { AppShell } from './AppShell';
+import { webWorkspace } from '@/lib/runtime';
 import { LoadingState } from '@/components/LoadingState';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import { GitEvolution } from '@/pages/GitEvolution';
@@ -26,9 +27,10 @@ interface AppProps {
 }
 
 export function App({ initialEntries }: AppProps = {}): JSX.Element {
+  const Router = webWorkspace ? HashRouter : MemoryRouter;
   return (
     <LanguageProvider>
-      <MemoryRouter
+      <Router
         {...(initialEntries !== undefined ? { initialEntries } : {})}
         future={{
           v7_startTransition: true,
@@ -38,7 +40,9 @@ export function App({ initialEntries }: AppProps = {}): JSX.Element {
         <Routes>
           <Route element={<AppShell />}>
             <Route index element={<Home />} />
-            <Route path="workspaces" element={<Workspaces />} />
+            {!webWorkspace && (
+              <Route path="workspaces" element={<Workspaces />} />
+            )}
             <Route
               path="graph"
               element={
@@ -48,8 +52,10 @@ export function App({ initialEntries }: AppProps = {}): JSX.Element {
               }
             />
             <Route path="insights" element={<Insights />} />
-            <Route path="health" element={<Health />} />
-            <Route path="evolution" element={<GitEvolution />} />
+            {!webWorkspace && <Route path="health" element={<Health />} />}
+            {!webWorkspace && (
+              <Route path="evolution" element={<GitEvolution />} />
+            )}
             <Route
               path="viewer"
               element={
@@ -58,10 +64,10 @@ export function App({ initialEntries }: AppProps = {}): JSX.Element {
                 </Suspense>
               }
             />
-            <Route path="settings" element={<Settings />} />
+            {!webWorkspace && <Route path="settings" element={<Settings />} />}
           </Route>
         </Routes>
-      </MemoryRouter>
+      </Router>
     </LanguageProvider>
   );
 }

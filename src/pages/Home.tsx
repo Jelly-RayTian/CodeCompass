@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import { webWorkspace } from '@/lib/runtime';
 import { tauriClient } from '@/lib/tauriClient';
 import { useAsyncData } from '@/lib/useAsyncData';
 import { withWorkspace } from '@/lib/workspaceRoute';
@@ -82,7 +83,9 @@ export function Home(): JSX.Element {
       : 'Downloading source from GitHub…',
     analyzing: zh
       ? '正在本机扫描和分析…'
-      : 'Scanning and analyzing on this Mac…',
+      : webWorkspace
+        ? 'Loading and analyzing source in this browser…'
+        : 'Scanning and analyzing on this Mac…',
   }[phase];
   const folders = state.status === 'ready' ? state.data.folders : [];
   const recent = [...folders]
@@ -150,15 +153,36 @@ export function Home(): JSX.Element {
               </button>
             </div>
           </form>
+          {webWorkspace && (
+            <p className="web-scope">
+              {zh
+                ? '浏览器版分析公开仓库中的 JavaScript 和 TypeScript，每次最多 150 个文件。'
+                : 'Analyze up to 150 JavaScript and TypeScript files from a public repository in this browser session.'}
+            </p>
+          )}
           <div className="repository-alternatives">
-            <button
-              className="btn btn-secondary"
-              type="button"
-              disabled={working}
-              onClick={() => void openRepository('local')}
-            >
-              {zh ? '打开本地文件夹' : 'Open local folder'}
-            </button>
+            {webWorkspace ? (
+              <a
+                className="btn btn-secondary"
+                href={
+                  import.meta.env.BASE_URL +
+                  'downloads/CodeCompass-Graphite-Apple-Silicon.zip'
+                }
+              >
+                {zh
+                  ? '下载 Mac 版（Apple 芯片）'
+                  : 'Download macOS app (Apple Silicon)'}
+              </a>
+            ) : (
+              <button
+                className="btn btn-secondary"
+                type="button"
+                disabled={working}
+                onClick={() => void openRepository('local')}
+              >
+                {zh ? '打开本地文件夹' : 'Open local folder'}
+              </button>
+            )}
             <button
               className="btn btn-secondary"
               type="button"
@@ -184,10 +208,12 @@ export function Home(): JSX.Element {
       <section className="recent-workspaces" aria-labelledby="recent-heading">
         <div className="recent-heading">
           <h2 id="recent-heading">{zh ? '最近仓库' : 'Recent repositories'}</h2>
-          <Link to="/workspaces">
-            {zh ? '管理工作区' : 'Manage workspaces'}{' '}
-            <span aria-hidden="true">↗</span>
-          </Link>
+          {!webWorkspace && (
+            <Link to="/workspaces">
+              {zh ? '管理工作区' : 'Manage workspaces'}{' '}
+              <span aria-hidden="true">↗</span>
+            </Link>
+          )}
         </div>
         {state.status === 'loading' && (
           <LoadingState label={t.general.loading} />

@@ -465,3 +465,10 @@
 .repository-console[data-phase='analyzing'] .repository-dial-needle {
   transform: rotate(176deg);
 }
+
+.web-scope {
+  padding-top: 10px;
+  max-width: 49ch;
+  color: var(--cc-text-muted);
+  font-size: 12px;
+}

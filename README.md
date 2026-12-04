@@ -240,3 +240,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for developmen
 ## License
 
 MIT
+
+## GitHub Pages edition
+
+The browser edition opens public GitHub repositories and the bundled Trailmark
+example. It fetches the default-branch commit tree and raw JavaScript or
+TypeScript files directly from GitHub. A browser-side parser builds the import
+graph, reading path and source view. Code stays in the browser session. The web
+edition opens up to 150 files within a 5 MB source budget, and offers a desktop
+download for larger or local workspaces.
+
+Run `npm run build:pages` to build into `dist-pages` with relative asset paths
+and hash routing. The deployment branch serves that directory from its root.
+The desktop build continues to use Tauri and OXC.

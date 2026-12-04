@@ -290,3 +290,33 @@ opens Graph after that command resolves. SQLite stores the existing scan and
 analysis records; it needs no migration for these sources. Graph's camera
 reads the selected file from the same store as the graph and refits when
 docking the inspector changes the viewport width.
+
+## Module architecture view
+
+`architectureModel.ts` assigns an inferred role to each indexed file, with
+test and data rules checked before broad interface rules. It groups resolved
+directed imports by ordered module pair. Every aggregate edge keeps its count
+and representative importer/dependency file pairs. The module inspector
+exposes both the classification and relationship evidence.
+
+`ArchitectureOverview` gets indexed files through the existing typed client
+and combines them with the dependency graph. This means unconnected files
+still count and remain available for drill-down. `ArchitectureScene` renders
+the same model using a lazily loaded Three.js canvas. Selection highlights
+actual incoming and outgoing edges, and drill-down reuses the file graph
+with only the module's members and its internal edges. Rust remains the
+desktop authority for repository analysis and SQLite keeps the same index.
+The browser uses its existing browser-only analyzer and session index.
+
+For debugging an unexpected module edge, inspect its file evidence in the
+module inspector and reproduce the ordered edge in `architectureModel.test.ts`.
+A useful maintainer exercise is to add a path for a nested test fixture and
+verify that it stays in the test module even inside an interface directory.
+
+| Interview question                             | Answer                                                                           |
+| ---------------------------------------------- | -------------------------------------------------------------------------------- |
+| What drives grouping?                          | Ordered path and filename rules.                                                 |
+| What gives an edge its direction?              | It goes from the importing file's role to the dependency's role.                 |
+| Why is Three.js lazy?                          | The home and flat file views can start before loading the renderer.              |
+| Why use the file index as well as graph nodes? | A file without diagram connections still belongs to a module and can be opened.  |
+| What happens on a device without WebGL?        | The same roles and edges are accessible through the flat overview and inspector. |
