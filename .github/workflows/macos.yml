@@ -40,7 +40,7 @@ jobs:
         working-directory: src-tauri
       - run: cargo check --locked
         working-directory: src-tauri
-      - run: npm run tauri:build -- --target universal-apple-darwin --bundles dmg
+      - run: npm run tauri:build -- --target universal-apple-darwin --bundles app,dmg
       - name: Check app architecture and disk image
         run: |
           bundle=src-tauri/target/universal-apple-darwin/release/bundle
