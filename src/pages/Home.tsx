@@ -164,14 +164,11 @@ export function Home(): JSX.Element {
             {webWorkspace ? (
               <a
                 className="btn btn-secondary"
-                href={
-                  import.meta.env.BASE_URL +
-                  'downloads/CodeCompass-Graphite-Apple-Silicon.zip'
-                }
+                href="https://github.com/Jelly-RayTian/CodeCompass/releases/latest"
               >
                 {zh
-                  ? '下载 Mac 版（Apple 芯片）'
-                  : 'Download macOS app (Apple Silicon)'}
+                  ? '下载桌面版'
+                  : 'Download desktop app'}
               </a>
             ) : (
               <button
