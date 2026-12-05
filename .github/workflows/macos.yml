@@ -16,6 +16,8 @@ jobs:
   universal:
     name: macOS universal app and DMG
     runs-on: macos-15
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,7 +40,7 @@ jobs:
         working-directory: src-tauri
       - run: cargo check --locked
         working-directory: src-tauri
-      - run: npm run tauri:build -- --target universal-apple-darwin
+      - run: npm run tauri:build -- --target universal-apple-darwin --bundles dmg
       - name: Check app architecture and disk image
         run: |
           bundle=src-tauri/target/universal-apple-darwin/release/bundle
