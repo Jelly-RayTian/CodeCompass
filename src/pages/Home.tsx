@@ -166,9 +166,7 @@ export function Home(): JSX.Element {
                 className="btn btn-secondary"
                 href="https://github.com/Jelly-RayTian/CodeCompass/releases/latest"
               >
-                {zh
-                  ? '下载桌面版'
-                  : 'Download desktop app'}
+                {zh ? '下载桌面版' : 'Download desktop app'}
               </a>
             ) : (
               <button
